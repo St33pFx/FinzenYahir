@@ -246,7 +246,7 @@ const catTint = (s='')=>{ const l=s.toLowerCase(); const h=CATS.find(c=>c.k.some
 
 /* ── estado ── */
 const BLANK = () => ({
-  settings:{ proximoIngreso:'', presupuestoSalidas:1000, periodoSalidas:'semanal', colchon:0, modoMinimo:false },
+  settings:{ proximoIngreso:'', presupuestoSalidas:1000, periodoSalidas:'semanal', colchon:0, modoMinimo:false, syncUrl:'', syncCuenta:'' },
   cuentas:[], movimientos:[], deudas:[], pagos:[], apartados:[], cobrar:[]
 });
 let state = BLANK();
@@ -259,6 +259,41 @@ async function boot(){
   state = (await Store.get(meta.active)) || BLANK();
   ensure();
   renderNav(); render();
+  if(state.settings.syncUrl) syncTelegram(true);
+}
+
+/* ── sincronización con el bot de Telegram (Apps Script doGet) ── */
+async function syncTelegram(silent){
+  const url=(state.settings.syncUrl||'').trim();
+  if(!url){ if(!silent) toast('Pega la URL de sincronización en ⚙ Configuración'); return; }
+  try{
+    const r=await fetch(url,{cache:'no-store'});
+    const rows=await r.json();
+    state._synced=state._synced||{};
+    let n=0;
+    (rows||[]).forEach(row=>{
+      const bid=String(row.id||row.date); if(!bid||state._synced[bid])return;
+      state._synced[bid]=1;
+      const cant=Math.abs(+row.amount||0); if(!cant)return;
+      const isIn=row.type==='income'||row.type==='ingreso';
+      const pend=/pendiente/i.test(row.category||'');
+      state.movimientos.unshift({id:uid(),fecha:String(row.date||todayISO()).slice(0,10),tipo:isIn?'ingreso':'gasto',cantidad:cant,categoria:row.category||'Telegram',cuentaId:state.settings.syncCuenta||null,pendiente:pend,fromTelegram:true});
+      const c=state.cuentas.find(x=>x.id===state.settings.syncCuenta); if(c) c.saldo=(+c.saldo||0)+(isIn?cant:-cant);
+      n++;
+    });
+    if(n) await commit();
+    if(!silent) toast(n?`${n} movimiento(s) importados de Telegram`:'Ya está todo sincronizado');
+  }catch(e){
+    if(!silent) toast('No se pudo sincronizar (¿URL o CORS?). Revisa el proxy de Vercel.');
+    console.error('sync',e);
+  }
+}
+function toast(msg){
+  let t=document.getElementById('toast'); if(!t){t=document.createElement('div');t.id='toast';
+    t.style.cssText='position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--surfaceHi);border:1px solid var(--lineHi);color:var(--text);padding:12px 18px;border-radius:14px;z-index:80;font-size:14px;box-shadow:0 12px 30px -12px #000;max-width:90%;text-align:center';
+    document.body.appendChild(t);}
+  t.textContent=msg; t.style.opacity='1';
+  clearTimeout(t._to); t._to=setTimeout(()=>{t.style.transition='opacity .4s';t.style.opacity='0';},2600);
 }
 function ensure(){ const b=BLANK(); for(const k in b){ if(state[k]===undefined) state[k]=b[k]; } for(const k in b.settings){ if(state.settings[k]===undefined) state.settings[k]=b.settings[k]; } }
 async function persist(){ await Store.set(meta.active, state); }
@@ -451,6 +486,7 @@ function moreLinks(){
   return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
     <button class="chip" data-action="tab" data-tab="cuentas">▦ Cuentas</button>
     <button class="chip" data-action="tab" data-tab="mov">≣ Historial</button>
+    <button class="chip" data-action="sync" style="${state.settings.syncUrl?'color:var(--copper2)':''}">⟳ Sincronizar Telegram</button>
     <button class="chip" data-action="config">⚙ Configuración</button>
   </div>`;
 }
@@ -760,9 +796,11 @@ function mConfig(){
     {k:'presupuestoSalidas',label:'Presupuesto de salidas',type:'number',val:state.settings.presupuestoSalidas},
     {k:'periodoSalidas',label:'Periodo de salidas',type:'select',val:state.settings.periodoSalidas,opts:[['semanal','Semanal'],['quincenal','Quincenal'],['mensual','Mensual']]},
     {k:'colchon',label:'Colchón de seguridad (se resta del disponible)',type:'number',val:state.settings.colchon},
+    {k:'syncUrl',label:'URL de sincronización de Telegram (la que te da el bot con /start)',val:state.settings.syncUrl,ph:'https://script.google.com/…/exec?chat=123'},
+    {k:'syncCuenta',label:'Cuenta para gastos de Telegram',type:'select',val:state.settings.syncCuenta||'',opts:cuentaOpts()},
     {k:'perfil',label:'Perfil activo (cambiar o crear nuevo nombre)',val:meta.active,ph:'Yo'},
   ],async v=>{
-    Object.assign(state.settings,{proximoIngreso:v.proximoIngreso,presupuestoSalidas:v.presupuestoSalidas,periodoSalidas:v.periodoSalidas,colchon:v.colchon});
+    Object.assign(state.settings,{proximoIngreso:v.proximoIngreso,presupuestoSalidas:v.presupuestoSalidas,periodoSalidas:v.periodoSalidas,colchon:v.colchon,syncUrl:(v.syncUrl||'').trim(),syncCuenta:v.syncCuenta});
     const np=(v.perfil||'').trim();
     if(np && np!==meta.active){ await persist(); if(!meta.profiles.includes(np))meta.profiles.push(np); meta.active=np; await Store.setMeta(meta); state=(await Store.get(np))||BLANK(); ensure(); }
     await commit();
@@ -837,6 +875,7 @@ document.body.addEventListener('click',e=>{
     case 'edit-cuenta': mAddCuenta(find('cuentas'));break;
     case 'filter': state._filter=t.dataset.f;render();break;
     case 'seed-deudas': seedDeudas();break;
+    case 'sync': syncTelegram(false);break;
   }
 });
 document.body.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='qin')doQuick(); });
