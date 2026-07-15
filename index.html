@@ -1097,6 +1097,28 @@
       async function commit() {
         await persist();
         render();
+        syncBalanceToSheet();
+      }
+
+      /* ── Sincroniza el saldo hacia Google Sheets para que el bot de Telegram lo lea ── */
+      async function syncBalanceToSheet() {
+        const fullUrl = (state.settings.syncUrl || '').trim();
+        if (!fullUrl) return; // Si no has puesto tu URL en configuración, no hace nada
+        const url = fullUrl.split('?')[0]; // Quitamos el ?chat=... para hacer el POST limpio
+        try {
+          const saldoActual = disponibleReal(); // Toma el saldo real de tu dashboard
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors', // Evita errores de seguridad de Vercel
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'updateDashboardBalance',
+              balance: saldoActual,
+            }),
+          });
+        } catch (e) {
+          console.error('sync balance error', e);
+        }
       }
 
       /* ══════════════ CÁLCULOS ══════════════ */
