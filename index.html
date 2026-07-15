@@ -123,8 +123,8 @@
   .nav button.on{color:var(--copper2)}
 
   /* modal */
-  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);z-index:60;display:grid;place-items:end center;padding:0}
-  .modal{background:var(--surfaceHi);border:1px solid var(--lineHi);border-radius:22px 22px 0 0;width:100%;max-width:520px;padding:20px 18px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .25s ease}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);z-index:60;display:grid;place-items:center;padding:16px}
+  .modal{background:var(--surfaceHi);border:1px solid var(--lineHi);border-radius:22px;width:100%;max-width:520px;padding:22px 20px;max-height:88vh;overflow:auto;animation:up .25s ease}
   @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
   .modal h3{margin:0 0 4px;font-size:19px}
   .modal .msub{color:var(--sub);font-size:13px;margin-bottom:14px}
@@ -696,57 +696,105 @@ function potCard(p){
   </div>`;
 }
 
-/* ── PROYECTOS / POR COBRAR (con moneda y parcialidades) ── */
-function parcs(c){ return (c.parcialidades&&c.parcialidades.length)?c.parcialidades:[{id:'x',monto:+c.cantidad||0,fecha:c.fecha||'',cobrado:c.estado==='pagado'}]; }
+/* ── PROYECTOS (flujo real: fuente, tipo, timeline, pagos parciales) ── */
+function parcs(c){ return (c.parcialidades&&c.parcialidades.length)?c.parcialidades:[]; }
 function totalProy(c){ return parcs(c).reduce((a,p)=>a+(+p.monto||0),0); }
+function cobradoProy(c){ return parcs(c).filter(p=>p.cobrado).reduce((a,p)=>a+(+p.mxn||aMXN(p.monto,c.moneda)),0); }
 function pendienteProy(c){ return parcs(c).filter(p=>!p.cobrado).reduce((a,p)=>a+(+p.monto||0),0); }
 function gananciaReal(c){ const t=totalProy(c); return t - t*((+c.comision||0)/100) - (+c.herramientas||0); }
+/* estados del proyecto */
+const PROY_ESTADOS=[
+  {id:'cotizacion',l:'Cotización',cls:'gray'},
+  {id:'anticipo',l:'Esperando anticipo',cls:'warn'},
+  {id:'progreso',l:'En progreso',cls:'info'},
+  {id:'entregado',l:'Entregado',cls:'info'},
+  {id:'confirmado',l:'Confirmado',cls:'ok'},
+  {id:'cobrando',l:'Esperando pago',cls:'warn'},
+  {id:'pagado',l:'Pagado ✓',cls:'ok'},
+  {id:'cancelado',l:'Cancelado',cls:'gray'},
+];
+function proyEstado(id){ return PROY_ESTADOS.find(e=>e.id===id)||PROY_ESTADOS[0]; }
+
+let filtroProyecto='activos';
 function cobrar(){
-  const pend=state.cobrar.filter(c=>c.estado!=='pagado');
-  const conf=pend.filter(c=>c.certeza==='confirmado').reduce((a,c)=>a+aMXN(pendienteProy(c),c.moneda),0);
-  const prob=pend.filter(c=>c.certeza==='probable'||!c.certeza).reduce((a,c)=>a+aMXN(pendienteProy(c),c.moneda),0);
-  const disp=disponibleReal();
-  return `<div style="display:flex;gap:8px;margin-bottom:12px">
-      <button class="chip" data-action="converter" style="color:var(--copper2)">⇄ Conversor USD/MXN · $1=${money(usdRate())}</button>
+  const all=state.cobrar;
+  const activos=all.filter(c=>c.estado!=='pagado'&&c.estado!=='cancelado');
+  const terminados=all.filter(c=>c.estado==='pagado'||c.estado==='cancelado');
+  const list=filtroProyecto==='todos'?all:filtroProyecto==='terminados'?terminados:activos;
+  const pendMXN=activos.reduce((a,c)=>a+aMXN(pendienteProy(c),c.moneda),0);
+  const cobradoMXN=all.reduce((a,c)=>a+cobradoProy(c),0);
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="chip" data-action="converter" style="color:var(--copper2)">⇄ USD/MXN · $1 = ${money(usdRate())}</button>
     </div>
-    <div class="card" style="margin-bottom:12px">
-      <b>Escenarios de dinero</b>
-      <div class="simline"><span style="color:var(--sub)">Conservador · solo lo que ya tienes</span><b class="num">${money(disp)}</b></div>
-      <div class="simline"><span style="color:var(--sub)">Probable · + cobros confirmados</span><b class="num" style="color:var(--info)">${money(disp+conf)}</b></div>
-      <div class="simline"><span style="color:var(--sub)">Optimista · + todo lo posible</span><b class="num" style="color:var(--copper2)">${money(disp+conf+prob)}</b></div>
+    <div class="miniRow" style="margin-bottom:12px">
+      ${mini('Pendiente por cobrar','var(--warn)',money(pendMXN),activos.length+' proyecto(s)','cobrar')}
+      ${mini('Cobrado total','var(--ok)',money(cobradoMXN),all.length+' proyecto(s)','cobrar')}
     </div>
-    ${state.cobrar.length?state.cobrar.map(cobrarRow).join(''):`<div class="empty">Registra proyectos: precio, moneda, comisión y pagos → te calcula ganancia real y lleva las parcialidades.</div>`}
-    <button class="addbtn" data-action="add-cobrar">＋ Agregar proyecto / por cobrar</button>`;
+    <div class="seg" style="margin-bottom:12px">
+      ${['activos','todos','terminados'].map(f=>`<button data-action="filtro-proy" data-f="${f}" class="${filtroProyecto===f?'on':''}">${({activos:'Activos',todos:'Todos',terminados:'Terminados'})[f]}</button>`).join('')}
+    </div>
+    ${list.length?list.map(cobrarRow).join(''):`<div class="empty">Registra tus proyectos con todo el flujo: fuente, tipo de trabajo, fechas, pagos divididos.</div>`}
+    <button class="addbtn" data-action="add-cobrar">＋ Nuevo proyecto</button>`;
 }
 function cobrarRow(c){
-  const paid=c.estado==='pagado';
-  const P=parcs(c), total=totalProy(c), gr=gananciaReal(c);
-  const cobradoN=P.filter(p=>p.cobrado).length;
-  const tieneCostos=(+c.comision||0)>0||(+c.herramientas||0)>0;
+  const est=proyEstado(c.estado);
+  const P=parcs(c), total=totalProy(c), pend=pendienteProy(c), gr=gananciaReal(c);
+  const cobN=P.filter(p=>p.cobrado).length;
   const usd=c.moneda==='USD';
-  return `<div class="card" style="margin-bottom:10px">
+  const tieneCostos=(+c.comision||0)>0||(+c.herramientas||0)>0;
+  const fEntrega=c.fechaEntregaReal?new Date(c.fechaEntregaReal).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'';
+  const fDeadline=c.fechaEntrega?new Date(c.fechaEntrega).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):'';
+  const late=c.fechaEntrega&&c.fechaEntregaReal&&c.fechaEntregaReal>c.fechaEntrega;
+  return `<div class="card" style="margin-bottom:12px">
     <div style="display:flex;gap:10px;align-items:flex-start">
-      <div class="badge" style="background:var(--okDim);color:var(--ok);border:1px solid rgba(92,201,141,.2)">${esc((c.cliente||'?')[0].toUpperCase())}</div>
-      <div class="grow"><div class="nm">${esc(c.cliente)}${c.proyecto?' · '+esc(c.proyecto):''}
-        <span class="pill p-${usd?'warn':'ok'}" style="margin-left:4px">${usd?'USD':'MXN'}</span>
-        ${c.certeza?`<span class="pill p-${c.certeza==='confirmado'?'info':'gray'}" style="margin-left:4px">${esc(c.certeza)}</span>`:''}</div>
-        <div class="mt num" style="font-size:12.5px;margin-top:3px">Total ${fmtM(total,c.moneda)}${usd?` ≈ ${money(aMXN(total,c.moneda))}`:''}${tieneCostos?` · ganancia real ${fmtM(gr,c.moneda)}`:''}</div></div>
-      <span class="pill p-${paid?'ok':'info'}">${paid?'Pagado ✓':cobradoN+'/'+P.length}</span>
+      <div class="badge" style="background:${c.fuente==='agencia'?'rgba(127,178,232,.15)':'rgba(92,201,141,.15)'};color:${c.fuente==='agencia'?'var(--info)':'var(--ok)'};border:1px solid ${c.fuente==='agencia'?'rgba(127,178,232,.25)':'rgba(92,201,141,.25)'}">${c.fuente==='agencia'?'A':'D'}</div>
+      <div class="grow">
+        <div class="nm">${esc(c.cliente)} · ${esc(c.proyecto||c.tipoTrabajo||'Proyecto')}
+          <span class="pill p-${est.cls}" style="margin-left:4px">${est.l}</span>
+          <span class="pill p-${usd?'warn':'ok'}" style="margin-left:4px">${usd?'USD':'MXN'}</span></div>
+        <div class="mt" style="font-size:12px;margin-top:3px;color:var(--faint)">${c.fuente==='agencia'?'Agencia':'Directo'}${c.tipoTrabajo?' · '+esc(c.tipoTrabajo):''}</div>
+        <div class="mt num" style="font-size:12.5px;margin-top:3px">
+          Total ${fmtM(total,c.moneda)}${usd?' ≈ '+money(aMXN(total,c.moneda)):''}${tieneCostos?' · ganancia '+fmtM(gr,c.moneda):''}
+        </div>
+      </div>
+      <button class="del" data-action="edit-proy" data-id="${c.id}" style="color:var(--copper2)">✎</button>
       <button class="del" data-action="del" data-type="cobrar" data-id="${c.id}">✕</button>
     </div>
-    <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+
+    ${/* Timeline */''}
+    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--faint)">
+      ${fDeadline?`<span>📅 Deadline: ${fDeadline}</span>`:''}
+      ${fEntrega?`<span>${late?'⚠️':'✓'} Entregado: ${fEntrega}${late?' (tarde)':''}</span>`:''}
+      ${c.fechaConfirmado?`<span>✓ Confirmado: ${new Date(c.fechaConfirmado).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}</span>`:''}
+      ${c.fechaPedidoPago?`<span>💸 Pedí pago: ${new Date(c.fechaPedidoPago).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}</span>`:''}
+      ${c.fechaEsperadaPago?`<span>🕐 Llega: ${new Date(c.fechaEsperadaPago).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}${daysUntil(c.fechaEsperadaPago)!==null?' ('+daysUntil(c.fechaEsperadaPago)+'d)':''}</span>`:''}
+    </div>
+
+    ${/* Pagos */''}
+    ${P.length?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
       ${P.map((p,i)=>{
-        const du=p.fecha?daysUntil(p.fecha):null;
-        const st=p.cobrado?{cls:'ok',label:'Cobrado ✓'}:(du===null?{cls:'gray',label:'Sin fecha'}:du<0?{cls:'bad',label:'Vencido'}:du<=7?{cls:'warn',label:`En ${du}d`}:{cls:'info',label:`En ${du}d`});
-        return `<div class="row" style="padding:7px 0;border:none">
-          <div class="grow"><span style="color:var(--sub);font-size:13px">Pago ${i+1}</span> <b class="num" style="font-size:14px">${fmtM(p.monto,c.moneda)}</b>
-            ${p.fecha?`<span class="mt" style="font-size:11px"> · ${new Date(p.fecha).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}</span>`:''}</div>
-          <span class="pill p-${st.cls}">${st.label}</span>
-          ${!p.cobrado?`<button class="del" data-action="cobrar-parc" data-id="${c.id}" data-pi="${i}" style="color:var(--ok)">✓ cobré</button>
-          <button class="del" data-action="edit-parc" data-id="${c.id}" data-pi="${i}" style="color:var(--copper2)">✎</button>`:''}
+        return `<div class="row" style="padding:8px 0;border:none;gap:8px">
+          <div style="width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;background:${p.cobrado?'var(--ok)':'var(--faint)'}"></div>
+          <div class="grow">
+            <div style="font-size:13px;font-weight:500">${p.cobrado?'✓ ':''}Pago ${i+1} · <span class="num">${fmtM(p.monto,c.moneda)}</span>
+              ${p.cobrado&&p.mxn?' → <span class="num" style="color:var(--ok)">'+money(p.mxn)+' recibidos</span>':''}
+              ${!p.cobrado?'<span style="color:var(--faint)"> · pendiente</span>':''}</div>
+            ${p.fechaCobro?`<div class="mt" style="font-size:11px">Cobrado: ${new Date(p.fechaCobro).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}</div>`:''}
+          </div>
+          ${!p.cobrado?`<button class="chip" data-action="cobrar-parc" data-id="${c.id}" data-pi="${i}" style="color:var(--ok);padding:5px 10px;font-size:12px">Cobré</button>
+            <button class="del" data-action="edit-parc" data-id="${c.id}" data-pi="${i}" style="color:var(--copper2)">✎</button>`:''}
         </div>`;
       }).join('')}
-    </div>
+      <div style="font-size:12px;color:var(--faint);margin-top:4px" class="num">
+        ${cobN}/${P.length} cobrados${pend>0?' · falta '+fmtM(pend,c.moneda):''}
+      </div>
+    </div>`:
+    `<button class="addbtn" data-action="add-parc-proy" data-id="${c.id}" style="margin-top:8px">＋ Agregar pago</button>`}
+    ${c.estado!=='pagado'?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="chip" data-action="edit-proy" data-id="${c.id}" style="color:var(--copper2)">Editar proyecto</button>
+      <button class="chip" data-action="add-parc-proy" data-id="${c.id}">＋ Agregar pago</button>
+      <button class="chip" data-action="cambiar-estado" data-id="${c.id}">Cambiar estado</button>
+    </div>`:''}
   </div>`;
 }
 
@@ -941,36 +989,79 @@ function mAddCuenta(c){
     {k:'saldo',label:'Saldo actual',type:'number',val:c?.saldo},
   ],v=>{if(!v.nombre)return; if(c){Object.assign(c,v);}else state.cuentas.push({id:uid(),tipo:'efectivo',...v}); commit();});
 }
-function mAddCobrar(){
-  openModal('Nuevo proyecto / por cobrar','Divide el pago en parcialidades si es en partes. Luego puedes editar el monto de cada una.',[
-    {k:'cliente',label:'Cliente',ph:'Cliente A'},
-    {k:'proyecto',label:'Proyecto',ph:'Motion graphics'},
-    {k:'moneda',label:'Moneda',type:'select',opts:[['MXN','Pesos (MXN)'],['USD','Dólares (USD)']]},
-    {k:'total',label:'Precio total',type:'number'},
-    {k:'pagos',label:'¿En cuántos pagos?',type:'select',opts:[['1','1 pago'],['2','2 pagos'],['3','3 pagos'],['4','4 pagos'],['5','5 pagos'],['6','6 pagos']]},
-    {k:'fecha',label:'Fecha del primer pago',type:'date'},
-    {k:'comision',label:'Comisión de plataforma (%)',type:'number'},
-    {k:'herramientas',label:'Costos / herramientas',type:'number'},
-    {k:'certeza',label:'Certeza',type:'select',opts:[['confirmado','Confirmado'],['probable','Probable']]},
+function mAddCobrar(existing){
+  const c=existing;
+  openModal(c?'Editar proyecto':'Nuevo proyecto',c?'':'Registra tu proyecto con todo: fuente, tipo, deadline, pagos.',[
+    {k:'cliente',label:'Cliente',val:c?.cliente,ph:'Nombre del cliente'},
+    {k:'proyecto',label:'Nombre del proyecto',val:c?.proyecto,ph:'Video corporativo, Motion, etc.'},
+    {k:'fuente',label:'Fuente',type:'select',val:c?.fuente||'agencia',opts:[['agencia','Agencia'],['directo','Directo / por fuera']]},
+    {k:'tipoTrabajo',label:'Tipo de trabajo',val:c?.tipoTrabajo,ph:'Video, Motion graphics, 3D, Edición…'},
+    {k:'moneda',label:'Moneda',type:'select',val:c?.moneda||'MXN',opts:[['MXN','Pesos (MXN)'],['USD','Dólares (USD)']]},
+    {k:'total',label:'Precio total',type:'number',val:c?totalProy(c):undefined},
+    {k:'comision',label:'Comisión de plataforma (%)',type:'number',val:c?.comision},
+    {k:'herramientas',label:'Costos / herramientas',type:'number',val:c?.herramientas},
+    {k:'fechaEntrega',label:'Deadline (fecha de entrega)',type:'date',val:c?.fechaEntrega},
+    {k:'fechaEntregaReal',label:'Fecha en que entregaste (si ya)',type:'date',val:c?.fechaEntregaReal},
+    {k:'fechaConfirmado',label:'Fecha confirmado / aprobado',type:'date',val:c?.fechaConfirmado},
+    {k:'fechaPedidoPago',label:'Fecha en que pediste el pago',type:'date',val:c?.fechaPedidoPago},
+    {k:'fechaEsperadaPago',label:'Fecha esperada del pago',type:'date',val:c?.fechaEsperadaPago},
+    {k:'pagos',label:'¿En cuántos pagos?',type:'select',val:c?String(parcs(c).length):'2',opts:[['1','1 pago'],['2','2 pagos (usual)'],['3','3 pagos'],['4','4 pagos'],['5','5 pagos'],['6','6 pagos']]},
+    {k:'estado',label:'Estado',type:'select',val:c?.estado||'progreso',opts:PROY_ESTADOS.map(e=>[e.id,e.l])},
   ],v=>{
     if(!v.cliente)return;
     const n=Math.max(1,parseInt(v.pagos)||1), total=+v.total||0;
-    const base=Math.floor(total/n), resto=total-base*n;
-    const parcialidades=[]; const f0=v.fecha?D(v.fecha):null;
-    for(let i=0;i<n;i++){
-      let fecha=''; if(f0){const d=new Date(f0);d.setMonth(d.getMonth()+i);fecha=d.toISOString().slice(0,10);}
-      parcialidades.push({id:uid(),monto: base+(i===0?resto:0), fecha, cobrado:false});
+    let parcialidades;
+    if(c && c.parcialidades && c.parcialidades.length===n){
+      parcialidades=c.parcialidades; // keep existing
+    }else{
+      const base=Math.round(total/n*100)/100, last=Math.round((total-base*(n-1))*100)/100;
+      parcialidades=[];
+      for(let i=0;i<n;i++) parcialidades.push({id:uid(),monto:i===n-1?last:base,cobrado:false});
     }
-    state.cobrar.push({id:uid(),cliente:v.cliente,proyecto:v.proyecto,moneda:v.moneda||'MXN',comision:+v.comision||0,herramientas:+v.herramientas||0,certeza:v.certeza||'probable',parcialidades,estado:'pendiente'});
+    const obj={cliente:v.cliente,proyecto:v.proyecto,fuente:v.fuente,tipoTrabajo:v.tipoTrabajo,moneda:v.moneda||'MXN',comision:+v.comision||0,herramientas:+v.herramientas||0,fechaEntrega:v.fechaEntrega,fechaEntregaReal:v.fechaEntregaReal,fechaConfirmado:v.fechaConfirmado,fechaPedidoPago:v.fechaPedidoPago,fechaEsperadaPago:v.fechaEsperadaPago,parcialidades,estado:v.estado||'progreso'};
+    if(c){Object.assign(c,obj);}
+    else state.cobrar.push({id:uid(),...obj});
     commit();
-  },'Crear proyecto');
+  },c?'Guardar':'Crear proyecto');
 }
 function mEditParc(c,i){
   const p=parcs(c)[i];
-  openModal('Editar pago '+(i+1),'Ajusta el monto o la fecha de esta parcialidad.',[
+  openModal('Editar pago '+(i+1),'Ajusta monto o fecha de esta parcialidad.',[
     {k:'monto',label:'Monto ('+(c.moneda||'MXN')+')',type:'number',val:p.monto},
-    {k:'fecha',label:'Fecha',type:'date',val:p.fecha},
+    {k:'fecha',label:'Fecha esperada',type:'date',val:p.fecha},
   ],v=>{ if(!c.parcialidades)c.parcialidades=parcs(c).map(x=>({...x})); c.parcialidades[i].monto=+v.monto||0; c.parcialidades[i].fecha=v.fecha; commit(); });
+}
+function mAddParcProy(c){
+  openModal('Agregar pago al proyecto','Para '+c.cliente,[
+    {k:'monto',label:'Monto ('+(c.moneda||'MXN')+')',type:'number'},
+    {k:'fecha',label:'Fecha esperada',type:'date'},
+  ],v=>{ if(!c.parcialidades)c.parcialidades=[]; c.parcialidades.push({id:uid(),monto:+v.monto||0,fecha:v.fecha,cobrado:false}); commit(); },'Agregar pago');
+}
+function mCobrarParc(c,i){
+  const p=parcs(c)[i];
+  const usd=c.moneda==='USD';
+  openModal('Registrar cobro · Pago '+(i+1),usd?'Escribe la cantidad exacta en pesos que recibiste (ya convertida por tu banco/plataforma).':'Confirma que recibiste el pago.',[
+    {k:'mxn',label:usd?'¿Cuánto recibiste en MXN?':'Monto en MXN',type:'number',val:usd?'':p.monto},
+    {k:'fechaCobro',label:'Fecha en que lo recibiste',type:'date',val:todayISO()},
+    {k:'cuentaId',label:'¿A qué cuenta llegó?',type:'select',val:'',opts:cuentaOpts()},
+  ],v=>{
+    if(!c.parcialidades) c.parcialidades=parcs(c).map(x=>({...x}));
+    const parc=c.parcialidades[i];
+    parc.cobrado=true;
+    parc.mxn=+v.mxn||aMXN(p.monto,c.moneda);
+    parc.fechaCobro=v.fechaCobro||todayISO();
+    // registrar como ingreso en MXN
+    addMov({tipo:'ingreso',cantidad:parc.mxn,categoria:'Cobro · '+c.cliente+(c.proyecto?' · '+c.proyecto:''),cuentaId:v.cuentaId||null});
+    // si todos cobrados → marcar proyecto como pagado
+    if(c.parcialidades.every(x=>x.cobrado)) c.estado='pagado';
+    commit();
+    toast('Cobrado '+fmtM(p.monto,c.moneda)+(usd?' → '+money(parc.mxn)+' recibidos':''));
+  },'Confirmar cobro');
+}
+function mCambiarEstado(c){
+  openModal('Estado del proyecto','Para: '+c.cliente+' · '+(c.proyecto||''),[
+    {k:'estado',label:'Estado',type:'select',val:c.estado,opts:PROY_ESTADOS.map(e=>[e.id,e.l])},
+  ],v=>{c.estado=v.estado;commit();});
 }
 function mConverter(){
   openModal('Conversor USD ⇄ MXN','Tipo de cambio actual: $1 USD = '+money(usdRate())+'. Puedes actualizarlo abajo.',[
@@ -1168,9 +1259,13 @@ document.body.addEventListener('click',e=>{
     case 'aportar':{const p=find('apartados');mAmount('Aportar','Meta: '+p.nombre,m=>{p.ahorrado=(+p.ahorrado||0)+m;commit();},'Aportar');break;}
     case 'retirar':{const p=find('apartados');mAmount('Retirar','Meta: '+p.nombre,m=>{p.ahorrado=Math.max(0,(+p.ahorrado||0)-m);commit();},'Retirar');break;}
     case 'add-cobrar': mAddCobrar();break;
+    case 'edit-proy':{const c=find('cobrar');mAddCobrar(c);break;}
     case 'converter': mConverter();break;
     case 'edit-parc':{const c=find('cobrar');mEditParc(c,+t.dataset.pi);break;}
-    case 'cobrar-parc':{const c=find('cobrar');const i=+t.dataset.pi; if(!c.parcialidades)c.parcialidades=parcs(c).map(x=>({...x})); const p=c.parcialidades[i]; p.cobrado=true; addMov({tipo:'ingreso',cantidad:aMXN(p.monto,c.moneda),categoria:'Cobro '+c.cliente,cuentaId:state.settings.syncCuenta||null}); if(c.parcialidades.every(x=>x.cobrado))c.estado='pagado'; commit(); toast('Cobrado '+fmtM(p.monto,c.moneda)+(c.moneda==='USD'?' ≈ '+money(aMXN(p.monto,c.moneda)):'')); break;}
+    case 'cobrar-parc':{const c=find('cobrar');mCobrarParc(c,+t.dataset.pi);break;}
+    case 'add-parc-proy':{const c=find('cobrar');mAddParcProy(c);break;}
+    case 'cambiar-estado':{const c=find('cobrar');mCambiarEstado(c);break;}
+    case 'filtro-proy': filtroProyecto=t.dataset.f;render();break;
     case 'add-cuenta': mAddCuenta();break;
     case 'edit-cuenta': mAddCuenta(find('cuentas'));break;
     case 'filter': state._filter=t.dataset.f;render();break;
