@@ -1106,7 +1106,7 @@
         if (!fullUrl) return; // Si no has puesto tu URL en configuración, no hace nada
         const url = fullUrl.split('?')[0]; // Quitamos el ?chat=... para hacer el POST limpio
         try {
-          const saldoActual = disponibleReal(); // Toma el saldo real de tu dashboard
+          const saldoActual = dineroReal(); // Toma el saldo real de tu dashboard
           await fetch(url, {
             method: 'POST',
             mode: 'no-cors', // Evita errores de seguridad de Vercel
@@ -1595,16 +1595,25 @@
           'Spotify 129',
           'Universidad',
         ];
+        const activeAcc = state._quickAcc || state.settings.syncCuenta || '';
+        const accName = activeAcc
+          ? state.cuentas.find((c) => c.id === activeAcc)?.nombre || 'Cuenta'
+          : 'Ninguna';
         return `<div class="quick">
     <div class="qrow">
-      <input id="qin" class="qin" placeholder="-350 salida Nu  ·  +3000 cliente" autocomplete="off">
+      <input id="qin" class="qin" placeholder="-350 salida  ·  +3000 cliente" autocomplete="off">
       <button class="qbtn" data-action="quick">Registrar</button>
     </div>
     <div class="chips">
       ${chips.map(([v, l, c]) => `<button class="chip ${c}" data-action="chip" data-val="${v} ">${l}</button>`).join('')}
       ${freq.map((f) => `<button class="chip" data-action="chip-set" data-val="${esc(f)}">${esc(f.split(' ')[0])}</button>`).join('')}
     </div>
-    <div class="hint">Escribe monto + concepto (+ cuenta). Solo el monto = queda “pendiente” para clasificar después.</div>
+    <div class="chips" style="margin-top:8px">
+      <span class="hint" style="width:100%; margin-bottom:2px">Cuenta activa para este registro: <b style="color:var(--copper2)">${esc(accName)}</b></span>
+      <button class="chip ${!activeAcc ? 'acc' : ''}" data-action="chip-acc" data-val="">Ninguna</button>
+      ${state.cuentas.map((c) => `<button class="chip ${activeAcc === c.id ? 'acc' : ''}" data-action="chip-acc" data-val="${c.id}">${esc(c.nombre)}</button>`).join('')}
+    </div>
+    <div class="hint">Escribe monto + concepto. La cuenta activa se usará si no la mencionas en el texto.</div>
   </div>`;
       }
 
@@ -3151,6 +3160,10 @@
             i.focus();
             break;
           }
+          case 'chip-acc':
+            state._quickAcc = t.dataset.val || null;
+            render();
+            break;
           case 'del':
             if (confirm('¿Eliminar?')) delItem(type, id);
             break;
@@ -3429,6 +3442,9 @@
           i.focus();
           return;
         }
+        // Si el usuario no escribió la cuenta en el texto, usamos la cuenta activa seleccionada
+        if (!p.cuentaId)
+          p.cuentaId = state._quickAcc || state.settings.syncCuenta || null;
         addMov(p);
         i.value = '';
         const el = document.getElementById('qin');
