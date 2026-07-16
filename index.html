@@ -1584,36 +1584,36 @@
 
       /* ── captura rápida ── */
       function quickAdd() {
-        const chips = [
-          ['-', 'Gasto', 'acc'],
-          ['+', 'Ingreso', 'acc'],
-        ];
-        const freq = [
-          'Comida 150',
-          'Salida',
-          'Uber 80',
-          'Spotify 129',
-          'Universidad',
-        ];
         const activeAcc = state._quickAcc || state.settings.syncCuenta || '';
         const accName = activeAcc
           ? state.cuentas.find((c) => c.id === activeAcc)?.nombre || 'Cuenta'
           : 'Ninguna';
+        const cur = state._quickCur || 'MXN';
+        const isIncome = state._quickType === 'ingreso';
+
         return `<div class="quick">
     <div class="qrow">
-      <input id="qin" class="qin" placeholder="-350 salida  ·  +3000 cliente" autocomplete="off">
+      <input id="qin" class="qin" placeholder="Ej: 75 venta de archivos" autocomplete="off" inputmode="decimal">
       <button class="qbtn" data-action="quick">Registrar</button>
     </div>
-    <div class="chips">
-      ${chips.map(([v, l, c]) => `<button class="chip ${c}" data-action="chip" data-val="${v} ">${l}</button>`).join('')}
-      ${freq.map((f) => `<button class="chip" data-action="chip-set" data-val="${esc(f)}">${esc(f.split(' ')[0])}</button>`).join('')}
+    
+    <div class="seg" style="margin-top:12px; margin-bottom:8px">
+      <button data-action="chip-type" data-val="gasto" class="${!isIncome ? 'on' : ''}">🔴 Gasto</button>
+      <button data-action="chip-type" data-val="ingreso" class="${isIncome ? 'on' : ''}">🟢 Ingreso</button>
     </div>
-    <div class="chips" style="margin-top:8px">
-      <span class="hint" style="width:100%; margin-bottom:2px">Cuenta activa para este registro: <b style="color:var(--copper2)">${esc(accName)}</b></span>
+
+    <div class="seg" style="margin-bottom:10px">
+      <button data-action="chip-cur" data-val="MXN" class="${cur === 'MXN' ? 'on' : ''}">🇲🇽 MXN</button>
+      <button data-action="chip-cur" data-val="USD" class="${cur === 'USD' ? 'on' : ''}">🇺🇸 USD ($${usdRate()})</button>
+    </div>
+
+    <div class="chips" style="margin-top:4px">
+      <span class="hint" style="width:100%; margin-bottom:4px">Cuenta destino: <b style="color:var(--copper2)">${esc(accName)}</b></span>
       <button class="chip ${!activeAcc ? 'acc' : ''}" data-action="chip-acc" data-val="">Ninguna</button>
       ${state.cuentas.map((c) => `<button class="chip ${activeAcc === c.id ? 'acc' : ''}" data-action="chip-acc" data-val="${c.id}">${esc(c.nombre)}</button>`).join('')}
     </div>
-    <div class="hint">Escribe monto + concepto. La cuenta activa se usará si no la mencionas en el texto.</div>
+    
+    <div class="hint" style="margin-top:10px">Solo escribe el monto y el concepto. La app usará las opciones de arriba automáticamente.</div>
   </div>`;
       }
 
@@ -3164,6 +3164,18 @@
             state._quickAcc = t.dataset.val || null;
             render();
             break;
+          case 'chip-acc':
+            state._quickAcc = t.dataset.val || null;
+            render();
+            break;
+          case 'chip-type':
+            state._quickType = t.dataset.val;
+            render();
+            break;
+          case 'chip-cur':
+            state._quickCur = t.dataset.val;
+            render();
+            break;
           case 'del':
             if (confirm('¿Eliminar?')) delItem(type, id);
             break;
@@ -3442,9 +3454,23 @@
           i.focus();
           return;
         }
-        // Si el usuario no escribió la cuenta en el texto, usamos la cuenta activa seleccionada
+
+        // 1. Si el usuario forzó Gasto o Ingreso con los botones, lo respetamos
+        if (state._quickType) p.tipo = state._quickType;
+
+        // 2. Asignamos la cuenta seleccionada
         if (!p.cuentaId)
           p.cuentaId = state._quickAcc || state.settings.syncCuenta || null;
+
+        // 3. Conversión de moneda
+        const cur = state._quickCur || 'MXN';
+        if (cur === 'USD') {
+          const usdAmount = p.cantidad;
+          p.cantidad = Math.round(usdAmount * usdRate()); // Convertimos a MXN
+          // Añadimos una nota en la categoría para que sepas que era en dólares
+          p.categoria = p.categoria + ` (US$${usdAmount})`;
+        }
+
         addMov(p);
         i.value = '';
         const el = document.getElementById('qin');
