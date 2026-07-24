@@ -1013,6 +1013,40 @@
       }
 
       /* ── sincronización con el bot de Telegram (Apps Script doGet) ── */
+      function resolveSyncAccountId() {
+        const configured = state.settings.syncCuenta || '';
+        if (configured && state.cuentas.some((c) => c.id === configured)) {
+          return configured;
+        }
+
+        const candidates = state.cuentas.filter((c) => c.tipo !== 'credito');
+        if (candidates.length === 1) {
+          state.settings.syncCuenta = candidates[0].id;
+          return candidates[0].id;
+        }
+
+        return null;
+      }
+
+      function repairUnassignedTelegramMovements(accountId) {
+        if (!accountId) return 0;
+        const account = state.cuentas.find((c) => c.id === accountId);
+        if (!account) return 0;
+
+        let repaired = 0;
+        let delta = 0;
+
+        state.movimientos.forEach((m) => {
+          if (!m.fromTelegram || m.cuentaId) return;
+          m.cuentaId = accountId;
+          delta += m.tipo === 'ingreso' ? (+m.cantidad || 0) : -(+m.cantidad || 0);
+          repaired++;
+        });
+
+        if (repaired) account.saldo = (+account.saldo || 0) + delta;
+        return repaired;
+      }
+
       async function syncTelegram(silent) {
         const url = (state.settings.syncUrl || '').trim();
         if (!url) {
@@ -1020,46 +1054,76 @@
             toast('Pega la URL de sincronización en ⚙ Configuración');
           return;
         }
+
         try {
+          const syncAccountId = resolveSyncAccountId();
+          const repaired = repairUnassignedTelegramMovements(syncAccountId);
+
           const r = await fetch(url, { cache: 'no-store' });
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+
           const rows = await r.json();
+          if (!Array.isArray(rows))
+            throw new Error('La URL no devolvió una lista de movimientos.');
+
           state._synced = state._synced || {};
           let n = 0;
-          (rows || []).forEach((row) => {
-            const bid = String(row.id || row.date);
+          let importedWithoutAccount = 0;
+
+          rows.forEach((row) => {
+            const bid = String(row.id || row.date || '');
             if (!bid || state._synced[bid]) return;
-            state._synced[bid] = 1;
+
             const cant = Math.abs(+row.amount || 0);
             if (!cant) return;
+
+            state._synced[bid] = 1;
             const isIn = row.type === 'income' || row.type === 'ingreso';
             const pend = /pendiente/i.test(row.category || '');
+
             state.movimientos.unshift({
               id: uid(),
               fecha: String(row.date || todayISO()).slice(0, 10),
               tipo: isIn ? 'ingreso' : 'gasto',
               cantidad: cant,
               categoria: row.category || 'Telegram',
-              cuentaId: state.settings.syncCuenta || null,
+              cuentaId: syncAccountId,
               pendiente: pend,
               fromTelegram: true,
+              telegramId: bid,
             });
-            const c = state.cuentas.find(
-              (x) => x.id === state.settings.syncCuenta,
-            );
-            if (c) c.saldo = (+c.saldo || 0) + (isIn ? cant : -cant);
+
+            const c = state.cuentas.find((x) => x.id === syncAccountId);
+            if (c) {
+              c.saldo = (+c.saldo || 0) + (isIn ? cant : -cant);
+            } else {
+              importedWithoutAccount++;
+            }
+
             n++;
           });
-          if (n) await commit();
-          if (!silent)
-            toast(
-              n
-                ? `${n} movimiento(s) importados de Telegram`
-                : 'Ya está todo sincronizado',
-            );
+
+          if (n || repaired) await commit();
+
+          if (!silent) {
+            if (importedWithoutAccount) {
+              toast(
+                `${n} importado(s), pero no cambiaron el saldo. Elige una cuenta en ⚙ Configuración.`,
+              );
+            } else if (n || repaired) {
+              const parts = [];
+              if (n) parts.push(`${n} movimiento(s) importados`);
+              if (repaired)
+                parts.push(`${repaired} movimiento(s) anteriores reparados`);
+              toast(parts.join(' · '));
+            } else {
+              toast('Ya está todo sincronizado');
+            }
+          }
         } catch (e) {
           if (!silent)
             toast(
-              'No se pudo sincronizar (¿URL o CORS?). Revisa el proxy de Vercel.',
+              'No se pudo sincronizar. Revisa la URL de Apps Script y vuelve a intentarlo.',
             );
           console.error('sync', e);
         }
@@ -1103,17 +1167,21 @@
       /* ── Sincroniza el saldo hacia Google Sheets para que el bot de Telegram lo lea ── */
       async function syncBalanceToSheet() {
         const fullUrl = (state.settings.syncUrl || '').trim();
-        if (!fullUrl) return; // Si no has puesto tu URL en configuración, no hace nada
-        const url = fullUrl.split('?')[0]; // Quitamos el ?chat=... para hacer el POST limpio
+        if (!fullUrl) return;
+
         try {
-          const saldoActual = dineroReal(); // Toma el saldo real de tu dashboard
-          await fetch(url, {
+          const parsed = new URL(fullUrl);
+          const chat = parsed.searchParams.get('chat') || '';
+          const saldoActual = dineroReal();
+
+          await fetch(fullUrl, {
             method: 'POST',
-            mode: 'no-cors', // Evita errores de seguridad de Vercel
+            mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               action: 'updateDashboardBalance',
               balance: saldoActual,
+              chat,
             }),
           });
         } catch (e) {
@@ -2794,7 +2862,15 @@
               state = (await Store.get(np)) || BLANK();
               ensure();
             }
+
+            const repaired = repairUnassignedTelegramMovements(
+              resolveSyncAccountId(),
+            );
             await commit();
+            if (repaired)
+              toast(
+                `${repaired} movimiento(s) de Telegram fueron vinculados a la cuenta seleccionada.`,
+              );
           },
         );
       }
@@ -3160,10 +3236,6 @@
             i.focus();
             break;
           }
-          case 'chip-acc':
-            state._quickAcc = t.dataset.val || null;
-            render();
-            break;
           case 'chip-acc':
             state._quickAcc = t.dataset.val || null;
             render();

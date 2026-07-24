@@ -1,0 +1,3499 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Finzen · Control financiero</title>
+    <style>
+      :root {
+        --bg: #0b0a09;
+        --surface: #151210;
+        --surfaceHi: #1c1714;
+        --line: rgba(255, 255, 255, 0.07);
+        --lineHi: rgba(233, 184, 114, 0.28);
+        --text: #f4efe9;
+        --sub: #a69c90;
+        --faint: #6e655c;
+        --copper: #c57b3d;
+        --copper2: #e9b872;
+        --copperGrad: linear-gradient(
+          135deg,
+          #f0ce9a 0%,
+          #e9b872 30%,
+          #c57b3d 68%,
+          #8f5325 100%
+        );
+        --ok: #5cc98d;
+        --okDim: rgba(92, 201, 141, 0.14);
+        --warn: #e9b872;
+        --warnDim: rgba(233, 184, 114, 0.14);
+        --bad: #e8846c;
+        --badDim: rgba(232, 132, 108, 0.14);
+        --info: #7fb2e8;
+        --infoDim: rgba(127, 178, 232, 0.14);
+        --gray: #8a8178;
+        --grayDim: rgba(138, 129, 120, 0.14);
+        --r: 18px;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          ui-sans-serif,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        font-size: 15px;
+        line-height: 1.4;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: 'tnum';
+      }
+      button {
+        font-family: inherit;
+        cursor: pointer;
+      }
+      input,
+      select {
+        font-family: inherit;
+      }
+      ::-webkit-scrollbar {
+        width: 9px;
+        height: 9px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--copper);
+        outline-offset: 2px;
+      }
+
+      /* Layout */
+      .app {
+        display: flex;
+        min-height: 100%;
+      }
+      .side {
+        display: none;
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+        padding: 20px 16px 96px;
+        max-width: 1500px;
+        margin: 0 auto;
+        width: 100%;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+        gap: 10px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .logo {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--copperGrad);
+        display: grid;
+        place-items: center;
+        color: #2a1a0c;
+        font-weight: 800;
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+      .brand small {
+        color: var(--faint);
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        display: block;
+      }
+      .brand b {
+        font-size: 15px;
+      }
+      .iconbtn {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--sub);
+        font-size: 16px;
+        display: grid;
+        place-items: center;
+      }
+      .iconbtn:hover {
+        border-color: var(--lineHi);
+      }
+
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: 1fr;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 16px;
+      }
+      .card.pad0 {
+        padding: 0;
+        overflow: hidden;
+      }
+      h2.sec {
+        font-size: 12px;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: var(--faint);
+        font-weight: 600;
+        margin: 22px 2px 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      h2.sec .link {
+        color: var(--copper2);
+        font-size: 12px;
+        background: none;
+        border: none;
+      }
+
+      /* Hero */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        padding: 20px;
+        box-shadow:
+          0 1px 0 rgba(255, 255, 255, 0.04) inset,
+          0 24px 60px -34px rgba(0, 0, 0, 0.9);
+      }
+      .hero .glow {
+        position: absolute;
+        top: -90px;
+        right: -70px;
+        width: 240px;
+        height: 240px;
+        background: radial-gradient(
+          circle,
+          rgba(233, 184, 114, 0.2),
+          transparent 62%
+        );
+        pointer-events: none;
+      }
+      .hero .lbl {
+        color: var(--sub);
+        font-size: 13px;
+      }
+      .hero .big {
+        font-size: clamp(34px, 9vw, 46px);
+        font-weight: 700;
+        letter-spacing: -1px;
+        margin-top: 2px;
+        line-height: 1.03;
+      }
+      .hero .today {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: 12px;
+        background: var(--surfaceHi);
+        border: 1px solid var(--lineHi);
+        border-radius: 12px;
+        padding: 8px 12px;
+      }
+      .hero .today b {
+        font-size: 17px;
+      }
+      .hero .today span {
+        color: var(--sub);
+        font-size: 12px;
+      }
+
+      .miniRow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .mini {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 13px 15px;
+      }
+      .mini .t {
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .mini .v {
+        font-size: 19px;
+        font-weight: 600;
+        margin-top: 3px;
+      }
+      .mini .s {
+        color: var(--faint);
+        font-size: 11px;
+      }
+
+      /* Quick add */
+      .quick {
+        background: var(--surfaceHi);
+        border: 1px solid var(--lineHi);
+        border-radius: var(--r);
+        padding: 14px;
+      }
+      .qrow {
+        display: flex;
+        gap: 8px;
+      }
+      .qin {
+        flex: 1;
+        min-width: 0;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 13px;
+        color: var(--text);
+        font-size: 16px;
+        outline: none;
+      }
+      .qin::placeholder {
+        color: var(--faint);
+      }
+      .qin:focus {
+        border-color: var(--lineHi);
+        box-shadow: 0 0 0 3px rgba(197, 123, 61, 0.12);
+      }
+      .qbtn {
+        background: var(--copperGrad);
+        color: #2a1a0c;
+        border: none;
+        border-radius: 12px;
+        padding: 0 16px;
+        font-weight: 700;
+        font-size: 14px;
+        white-space: nowrap;
+        box-shadow: 0 6px 18px -8px rgba(197, 123, 61, 0.8);
+      }
+      .qbtn:active {
+        transform: translateY(1px);
+      }
+      .chips {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .chip {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 7px 13px;
+        color: var(--sub);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .chip:hover {
+        border-color: var(--lineHi);
+      }
+      .chip.acc {
+        color: var(--copper2);
+      }
+      .hint {
+        color: var(--faint);
+        font-size: 11px;
+        margin-top: 8px;
+      }
+
+      /* rows / list */
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .row:last-child {
+        border-bottom: none;
+      }
+      .badge {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .row .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .row .nm {
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .row .mt {
+        color: var(--faint);
+        font-size: 12px;
+      }
+      .amt {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .del {
+        background: none;
+        border: none;
+        color: var(--faint);
+        font-size: 13px;
+        padding: 4px 6px;
+      }
+      .del:hover {
+        color: var(--bad);
+      }
+
+      .pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .p-ok {
+        background: var(--okDim);
+        color: var(--ok);
+      }
+      .p-warn {
+        background: var(--warnDim);
+        color: var(--warn);
+      }
+      .p-bad {
+        background: var(--badDim);
+        color: var(--bad);
+      }
+      .p-info {
+        background: var(--infoDim);
+        color: var(--info);
+      }
+      .p-gray {
+        background: var(--grayDim);
+        color: var(--gray);
+      }
+
+      .track {
+        height: 7px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+      .fill {
+        height: 100%;
+        background: var(--copperGrad);
+        border-radius: 999px;
+      }
+      .fill.ok {
+        background: linear-gradient(90deg, #3f9e6b, #5cc98d);
+      }
+
+      .attn {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .attn:last-child {
+        border-bottom: none;
+      }
+      .attn .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        margin-top: 5px;
+        flex-shrink: 0;
+      }
+      .attn .txt {
+        flex: 1;
+      }
+      .attn .txt b {
+        font-weight: 600;
+      }
+      .attn .txt small {
+        color: var(--faint);
+        display: block;
+        font-size: 12px;
+      }
+      .attn .go {
+        background: var(--surfaceHi);
+        border: 1px solid var(--line);
+        color: var(--copper2);
+        border-radius: 9px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .empty {
+        text-align: center;
+        color: var(--faint);
+        font-size: 14px;
+        padding: 26px 18px;
+        line-height: 1.5;
+      }
+      .addbtn {
+        width: 100%;
+        background: var(--surfaceHi);
+        border: 1px dashed var(--line);
+        color: var(--sub);
+        border-radius: 12px;
+        padding: 12px;
+        font-weight: 500;
+        margin-top: 10px;
+      }
+      .addbtn:hover {
+        border-color: var(--lineHi);
+        color: var(--text);
+      }
+
+      .seg {
+        display: flex;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 3px;
+        gap: 3px;
+        margin-bottom: 12px;
+      }
+      .seg button {
+        flex: 1;
+        background: none;
+        border: none;
+        color: var(--sub);
+        padding: 8px;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .seg button.on {
+        background: var(--surfaceHi);
+        color: var(--text);
+      }
+
+      /* bottom nav (mobile) */
+      .nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        background: rgba(11, 10, 9, 0.9);
+        backdrop-filter: blur(16px);
+        border-top: 1px solid var(--line);
+        padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+        z-index: 40;
+      }
+      .nav button {
+        flex: 1;
+        background: none;
+        border: none;
+        color: var(--faint);
+        font-size: 10.5px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 5px 0;
+        font-weight: 500;
+      }
+      .nav button .ic {
+        font-size: 19px;
+        line-height: 1;
+      }
+      .nav button.on {
+        color: var(--copper2);
+      }
+
+      /* modal */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.62);
+        backdrop-filter: blur(3px);
+        z-index: 60;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+      }
+      .modal {
+        background: var(--surfaceHi);
+        border: 1px solid var(--lineHi);
+        border-radius: 22px;
+        width: 100%;
+        max-width: 520px;
+        padding: 22px 20px;
+        max-height: 88vh;
+        overflow: auto;
+        animation: up 0.25s ease;
+      }
+      @keyframes up {
+        from {
+          transform: translateY(30px);
+          opacity: 0.6;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      .modal h3 {
+        margin: 0 0 4px;
+        font-size: 19px;
+      }
+      .modal .msub {
+        color: var(--sub);
+        font-size: 13px;
+        margin-bottom: 14px;
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      .field label {
+        display: block;
+        font-size: 12px;
+        color: var(--sub);
+        margin-bottom: 5px;
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        padding: 11px 12px;
+        color: var(--text);
+        font-size: 16px;
+        outline: none;
+      }
+      .field input:focus,
+      .field select:focus {
+        border-color: var(--lineHi);
+      }
+      .mactions {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .mactions button {
+        flex: 1;
+        border-radius: 12px;
+        padding: 13px;
+        font-weight: 600;
+        font-size: 15px;
+        border: 1px solid var(--line);
+      }
+      .mcancel {
+        background: var(--surface);
+        color: var(--sub);
+      }
+      .mok {
+        background: var(--copperGrad);
+        color: #2a1a0c;
+        border: none;
+      }
+      .simline {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .simline:last-child {
+        border: none;
+      }
+      .simline b.num {
+        font-weight: 600;
+      }
+
+      .fade {
+        animation: fade 0.28s ease;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      /* ── Tablet / desktop ── */
+      @media (min-width: 760px) {
+        .nav {
+          display: none;
+        }
+        .side {
+          display: flex;
+          flex-direction: column;
+          width: 230px;
+          flex-shrink: 0;
+          position: sticky;
+          top: 0;
+          height: 100vh;
+          border-right: 1px solid var(--line);
+          padding: 20px 12px;
+          background: var(--surface);
+        }
+        .side .logo {
+          width: 40px;
+          height: 40px;
+        }
+        .side .brand {
+          padding: 0 8px 18px;
+        }
+        .side nav {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+        .side nav button {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          background: none;
+          border: none;
+          color: var(--sub);
+          padding: 11px 12px;
+          border-radius: 11px;
+          font-size: 14px;
+          font-weight: 500;
+          text-align: left;
+          width: 100%;
+        }
+        .side nav button .ic {
+          font-size: 18px;
+          width: 22px;
+          text-align: center;
+        }
+        .side nav button:hover {
+          background: var(--surfaceHi);
+        }
+        .side nav button.on {
+          background: var(--surfaceHi);
+          color: var(--copper2);
+        }
+        .side .foot {
+          margin-top: auto;
+          color: var(--faint);
+          font-size: 11px;
+          padding: 8px;
+        }
+        .main {
+          padding: 26px 30px 40px;
+        }
+        .miniRow {
+          grid-template-columns: 1fr 1fr 1fr 1fr;
+        }
+      }
+      /* ── Desktop dashboard: multi-column bento ── */
+      @media (min-width: 1080px) {
+        .home-grid {
+          display: grid;
+          grid-template-columns: 1.2fr 1fr;
+          gap: 16px;
+          align-items: start;
+        }
+        .home-grid .col {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+      }
+      @media (min-width: 1500px) {
+        .home-grid {
+          grid-template-columns: 1.3fr 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="side">
+        <div class="brand">
+          <div class="logo">₣</div>
+          <div><small>Finanzas</small><b>Finzen</b></div>
+        </div>
+        <nav id="sidenav"></nav>
+        <div class="foot" id="sidefoot"></div>
+      </aside>
+      <main class="main" id="main"></main>
+    </div>
+    <div id="modalRoot"></div>
+    <nav class="nav" id="botnav"></nav>
+
+    <script>
+      /* ══════════════════════════════════════════════════════════════
+   Finzen — control financiero personal (ADHD-first)
+   ══════════════════════════════════════════════════════════════ */
+
+      /* ── storage: usa window.storage (dentro de Claude) o localStorage (auto-hospedado) ── */
+      const Store = (() => {
+        const api =
+          typeof window !== 'undefined' && window.storage && window.storage.get
+            ? window.storage
+            : null;
+        const k = (pid) => 'finzen:' + pid;
+        return {
+          async get(pid) {
+            try {
+              if (api) {
+                const r = await api.get(k(pid));
+                return r ? JSON.parse(r.value) : null;
+              }
+              const v = localStorage.getItem(k(pid));
+              return v ? JSON.parse(v) : null;
+            } catch (e) {
+              return null;
+            }
+          },
+          async set(pid, data) {
+            try {
+              const s = JSON.stringify(data);
+              if (api) {
+                await api.set(k(pid), s);
+              } else {
+                localStorage.setItem(k(pid), s);
+              }
+            } catch (e) {
+              console.error('save', e);
+            }
+          },
+          async getMeta() {
+            try {
+              if (api) {
+                const r = await api.get('finzen:__meta');
+                return r ? JSON.parse(r.value) : null;
+              }
+              const v = localStorage.getItem('finzen:__meta');
+              return v ? JSON.parse(v) : null;
+            } catch (e) {
+              return null;
+            }
+          },
+          async setMeta(m) {
+            try {
+              const s = JSON.stringify(m);
+              if (api) {
+                await api.set('finzen:__meta', s);
+              } else {
+                localStorage.setItem('finzen:__meta', s);
+              }
+            } catch (e) {}
+          },
+        };
+      })();
+
+      /* ── utilidades ── */
+      const mx0 = new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+        maximumFractionDigits: 0,
+      });
+      const money = (n) => mx0.format(Math.round(n || 0));
+      const usdRate = () => +state.settings.usdRate || 17;
+      const aMXN = (monto, moneda) =>
+        moneda === 'USD' ? (+monto || 0) * usdRate() : +monto || 0;
+      const fmtM = (monto, moneda) =>
+        moneda === 'USD'
+          ? 'US$' + Math.round(+monto || 0).toLocaleString('en-US')
+          : money(monto);
+      const uid = () =>
+        crypto?.randomUUID?.() || String(Date.now() + Math.random());
+      const todayISO = () => new Date().toISOString().slice(0, 10);
+      const D = (iso) => {
+        const d = new Date(iso + 'T00:00:00');
+        return isNaN(d) ? null : d;
+      };
+      const daysUntil = (iso) => {
+        const d = D(iso);
+        if (!d) return null;
+        const t = new Date();
+        t.setHours(0, 0, 0, 0);
+        return Math.round((d - t) / 86400000);
+      };
+      const esc = (s) =>
+        String(s ?? '').replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+        );
+      const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+      /* ── categorías (tinte por keyword) ── */
+      const CATS = [
+        {
+          k: [
+            'super',
+            'mercado',
+            'comida',
+            'despensa',
+            'tienda',
+            'oxxo',
+            'restaurante',
+            'cafe',
+            'taco',
+            'food',
+          ],
+          t: '#E8846C',
+        },
+        {
+          k: [
+            'gas',
+            'gasolina',
+            'uber',
+            'didi',
+            'taxi',
+            'transporte',
+            'pasaje',
+            'camion',
+          ],
+          t: '#7FB2E8',
+        },
+        {
+          k: [
+            'renta',
+            'casa',
+            'hogar',
+            'depa',
+            'luz',
+            'agua',
+            'internet',
+            'cfe',
+            'servicio',
+          ],
+          t: '#C58BE0',
+        },
+        {
+          k: [
+            'sueldo',
+            'salario',
+            'nomina',
+            'ingreso',
+            'cliente',
+            'venta',
+            'freelance',
+            'pago recibido',
+            'anticipo',
+          ],
+          t: '#5CC98D',
+        },
+        {
+          k: ['salida', 'amig', 'bar', 'fiesta', 'cine', 'ocio', 'antojo'],
+          t: '#E0A3C8',
+        },
+        {
+          k: [
+            'universidad',
+            'uni',
+            'inscripcion',
+            'colegiatura',
+            'mensualidad',
+            'examen',
+          ],
+          t: '#E9B872',
+        },
+        {
+          k: ['spotify', 'disney', 'netflix', 'adobe', 'suscrip', 'ia'],
+          t: '#6FD0C4',
+        },
+        {
+          k: [
+            'deuda',
+            'nu',
+            'stori',
+            'c&a',
+            'bbva',
+            'tarjeta',
+            'prestamo',
+            'pago deuda',
+          ],
+          t: '#D98A5A',
+        },
+        {
+          k: ['salud', 'doctor', 'medicina', 'farmacia', 'lentes', 'dentista'],
+          t: '#8FB98F',
+        },
+      ];
+      const catTint = (s = '') => {
+        const l = s.toLowerCase();
+        const h = CATS.find((c) => c.k.some((w) => l.includes(w)));
+        return h ? h.t : '#B08A63';
+      };
+
+      /* ── estado ── */
+      const BLANK = () => ({
+        settings: {
+          proximoIngreso: '',
+          presupuestoSalidas: 1000,
+          periodoSalidas: 'semanal',
+          colchon: 0,
+          modoMinimo: false,
+          syncUrl: '',
+          syncCuenta: '',
+          modoPresupuesto: 'normal',
+          usdRate: 17,
+        },
+        cuentas: [],
+        movimientos: [],
+        deudas: [],
+        pagos: [],
+        apartados: [],
+        cobrar: [],
+        universidad: [],
+        presupuestos: [],
+      });
+      let state = BLANK();
+      let meta = { profiles: ['Yo'], active: 'Yo' };
+      let tab = 'inicio';
+      let salidasView = 'semana';
+
+      async function boot() {
+        meta = (await Store.getMeta()) || meta;
+        state = (await Store.get(meta.active)) || BLANK();
+        ensure();
+        renderNav();
+        render();
+        if (state.settings.syncUrl) syncTelegram(true);
+        if (
+          typeof Notification !== 'undefined' &&
+          Notification.permission === 'granted'
+        )
+          lanzarRecordatorios();
+      }
+
+      /* ── sincronización con el bot de Telegram (Apps Script doGet) ── */
+      async function syncTelegram(silent) {
+        const url = (state.settings.syncUrl || '').trim();
+        if (!url) {
+          if (!silent)
+            toast('Pega la URL de sincronización en ⚙ Configuración');
+          return;
+        }
+        try {
+          const r = await fetch(url, { cache: 'no-store' });
+          const rows = await r.json();
+          state._synced = state._synced || {};
+          let n = 0;
+          (rows || []).forEach((row) => {
+            const bid = String(row.id || row.date);
+            if (!bid || state._synced[bid]) return;
+            state._synced[bid] = 1;
+            const cant = Math.abs(+row.amount || 0);
+            if (!cant) return;
+            const isIn = row.type === 'income' || row.type === 'ingreso';
+            const pend = /pendiente/i.test(row.category || '');
+            state.movimientos.unshift({
+              id: uid(),
+              fecha: String(row.date || todayISO()).slice(0, 10),
+              tipo: isIn ? 'ingreso' : 'gasto',
+              cantidad: cant,
+              categoria: row.category || 'Telegram',
+              cuentaId: state.settings.syncCuenta || null,
+              pendiente: pend,
+              fromTelegram: true,
+            });
+            const c = state.cuentas.find(
+              (x) => x.id === state.settings.syncCuenta,
+            );
+            if (c) c.saldo = (+c.saldo || 0) + (isIn ? cant : -cant);
+            n++;
+          });
+          if (n) await commit();
+          if (!silent)
+            toast(
+              n
+                ? `${n} movimiento(s) importados de Telegram`
+                : 'Ya está todo sincronizado',
+            );
+        } catch (e) {
+          if (!silent)
+            toast(
+              'No se pudo sincronizar (¿URL o CORS?). Revisa el proxy de Vercel.',
+            );
+          console.error('sync', e);
+        }
+      }
+      function toast(msg) {
+        let t = document.getElementById('toast');
+        if (!t) {
+          t = document.createElement('div');
+          t.id = 'toast';
+          t.style.cssText =
+            'position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--surfaceHi);border:1px solid var(--lineHi);color:var(--text);padding:12px 18px;border-radius:14px;z-index:80;font-size:14px;box-shadow:0 12px 30px -12px #000;max-width:90%;text-align:center';
+          document.body.appendChild(t);
+        }
+        t.textContent = msg;
+        t.style.opacity = '1';
+        clearTimeout(t._to);
+        t._to = setTimeout(() => {
+          t.style.transition = 'opacity .4s';
+          t.style.opacity = '0';
+        }, 2600);
+      }
+      function ensure() {
+        const b = BLANK();
+        for (const k in b) {
+          if (state[k] === undefined) state[k] = b[k];
+        }
+        for (const k in b.settings) {
+          if (state.settings[k] === undefined)
+            state.settings[k] = b.settings[k];
+        }
+      }
+      async function persist() {
+        await Store.set(meta.active, state);
+      }
+      async function commit() {
+        await persist();
+        render();
+        syncBalanceToSheet();
+      }
+
+      /* ── Sincroniza el saldo hacia Google Sheets para que el bot de Telegram lo lea ── */
+      async function syncBalanceToSheet() {
+        const fullUrl = (state.settings.syncUrl || '').trim();
+        if (!fullUrl) return; // Si no has puesto tu URL en configuración, no hace nada
+        const url = fullUrl.split('?')[0]; // Quitamos el ?chat=... para hacer el POST limpio
+        try {
+          const saldoActual = dineroReal(); // Toma el saldo real de tu dashboard
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors', // Evita errores de seguridad de Vercel
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'updateDashboardBalance',
+              balance: saldoActual,
+            }),
+          });
+        } catch (e) {
+          console.error('sync balance error', e);
+        }
+      }
+
+      /* ══════════════ CÁLCULOS ══════════════ */
+      const realAccounts = () =>
+        state.cuentas.filter((c) => c.tipo !== 'credito');
+      const dineroReal = () =>
+        realAccounts().reduce((a, c) => a + (+c.saldo || 0), 0);
+      const apartadoTotal = () =>
+        state.apartados.reduce((a, x) => a + (+x.ahorrado || 0), 0) +
+        state.deudas.reduce((a, x) => a + (+x.apartado || 0), 0) +
+        state.pagos.reduce((a, x) => a + (+x.apartado || 0), 0);
+      const disponibleReal = () =>
+        dineroReal() - apartadoTotal() - (+state.settings.colchon || 0);
+      const deudaTotal = () =>
+        state.deudas.reduce((a, d) => a + (+d.saldo || 0), 0);
+
+      function diasAIngreso() {
+        const pi = state.settings.proximoIngreso;
+        let d = pi ? daysUntil(pi) : null;
+        if (d === null || d < 1) {
+          // default: fin de mes
+          const now = new Date();
+          const fin = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          d = clamp(Math.round((fin - now) / 86400000), 1, 60);
+        }
+        return Math.max(1, d);
+      }
+      function pagosNoCubiertosAntesIngreso() {
+        const lim = diasAIngreso();
+        return state.pagos
+          .filter((p) => p.estado !== 'pagado')
+          .reduce((a, p) => {
+            const du = p.fecha ? daysUntil(p.fecha) : null;
+            if (du !== null && du <= lim) {
+              return a + Math.max(0, (+p.cantidad || 0) - (+p.apartado || 0));
+            }
+            return a;
+          }, 0);
+      }
+      const MODO_FACTOR = { normal: 1, ahorro: 0.65, emergencia: 0.4 };
+      function gastarHoy() {
+        const base = disponibleReal() - pagosNoCubiertosAntesIngreso();
+        const f = MODO_FACTOR[state.settings.modoPresupuesto] || 1;
+        return Math.max(0, Math.floor((base / diasAIngreso()) * f));
+      }
+      /* gasto en una categoría dentro de su periodo */
+      function gastoEnPeriodo(match, periodo) {
+        const now = new Date();
+        let desde;
+        if (periodo === 'mensual')
+          desde = new Date(now.getFullYear(), now.getMonth(), 1);
+        else if (periodo === 'quincenal') {
+          desde = new Date(now);
+          desde.setDate(now.getDate() - 15);
+        } else {
+          desde = new Date(now);
+          const dow = (now.getDay() + 6) % 7;
+          desde.setDate(now.getDate() - dow);
+        }
+        desde.setHours(0, 0, 0, 0);
+        const re = new RegExp(match, 'i');
+        return state.movimientos
+          .filter(
+            (m) =>
+              m.tipo === 'gasto' &&
+              re.test(m.categoria || '') &&
+              D(m.fecha) >= desde,
+          )
+          .reduce((a, m) => a + (+m.cantidad || 0), 0);
+      }
+
+      /* estado por fecha → {cls,label} */
+      function estadoFecha(iso, verificado = true) {
+        if (!verificado) return { cls: 'gray', label: 'Falta verificar' };
+        const du = iso ? daysUntil(iso) : null;
+        if (du === null) return { cls: 'gray', label: 'Sin fecha' };
+        if (du < 0) return { cls: 'bad', label: 'Vencido' };
+        if (du === 0) return { cls: 'bad', label: 'Vence hoy' };
+        if (du <= 3)
+          return { cls: 'bad', label: `En ${du} día${du > 1 ? 's' : ''}` };
+        if (du <= 7) return { cls: 'warn', label: `En ${du} días` };
+        return { cls: 'ok', label: `En ${du} días` };
+      }
+
+      /* salidas gastadas en periodo */
+      function gastoSalidas() {
+        const now = new Date();
+        let desde;
+        if (state.settings.periodoSalidas === 'mensual') {
+          desde = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else if (state.settings.periodoSalidas === 'quincenal') {
+          desde = new Date(now);
+          desde.setDate(now.getDate() - 15);
+        } else {
+          desde = new Date(now);
+          const dow = (now.getDay() + 6) % 7;
+          desde.setDate(now.getDate() - dow);
+        }
+        desde.setHours(0, 0, 0, 0);
+        return state.movimientos
+          .filter(
+            (m) =>
+              m.tipo === 'gasto' &&
+              /salida|amig|bar|fiesta|cine|ocio|antojo/i.test(
+                m.categoria || '',
+              ) &&
+              D(m.fecha) >= desde,
+          )
+          .reduce((a, m) => a + (+m.cantidad || 0), 0);
+      }
+
+      /* acciones que necesitan atención */
+      function atenciones() {
+        const out = [];
+        state.deudas.forEach((d) => {
+          if (d.estado === 'liquidada') return;
+          const st = estadoFecha(d.fechaLimite, d.verificado !== false);
+          const faltan = Math.max(0, (+d.saldo || 0) - (+d.apartado || 0));
+          if (d.verificado === false)
+            out.push({
+              cls: 'gray',
+              b: `Confirmar saldo de ${d.nombre}`,
+              s: 'Falta verificar monto o fecha',
+              tab: 'deudas',
+              sev: 2,
+            });
+          else if (st.cls === 'bad')
+            out.push({
+              cls: 'bad',
+              b: `${d.nombre} · ${st.label}`,
+              s:
+                faltan > 0
+                  ? `Faltan ${money(faltan)} por apartar`
+                  : 'Listo para pagar',
+              tab: 'deudas',
+              sev: 5,
+            });
+          else if (st.cls === 'warn')
+            out.push({
+              cls: 'warn',
+              b: `${d.nombre} · ${st.label}`,
+              s: faltan > 0 ? `Faltan ${money(faltan)}` : 'Cubierto',
+              tab: 'deudas',
+              sev: 3,
+            });
+        });
+        state.pagos.forEach((p) => {
+          if (p.estado === 'pagado') return;
+          const st = estadoFecha(p.fecha);
+          const faltan = Math.max(0, (+p.cantidad || 0) - (+p.apartado || 0));
+          if (st.cls === 'bad')
+            out.push({
+              cls: 'bad',
+              b: `${p.nombre} · ${st.label}`,
+              s: faltan > 0 ? `Faltan ${money(faltan)}` : 'Cubierto',
+              tab: 'pagos',
+              sev: 4,
+            });
+          else if (st.cls === 'warn')
+            out.push({
+              cls: 'warn',
+              b: `${p.nombre} · ${st.label}`,
+              s: money(p.cantidad),
+              tab: 'pagos',
+              sev: 2,
+            });
+        });
+        const pend = state.movimientos.filter((m) => m.pendiente).length;
+        if (pend)
+          out.push({
+            cls: 'info',
+            b: `Clasificar ${pend} movimiento${pend > 1 ? 's' : ''}`,
+            s: 'Registrados sin categoría',
+            tab: 'mov',
+            sev: 2,
+          });
+        state.cobrar.forEach((c) => {
+          if (c.estado === 'pagado') return;
+          const du = c.fecha ? daysUntil(c.fecha) : null;
+          if (du !== null && du < 0)
+            out.push({
+              cls: 'bad',
+              b: `Cobrar a ${c.cliente}`,
+              s: `${money(c.cantidad)} · vencido`,
+              tab: 'cobrar',
+              sev: 3,
+            });
+        });
+        return out.sort((a, b) => b.sev - a.sev).slice(0, 5);
+      }
+
+      /* parser captura rápida */
+      function parseEntry(str) {
+        const s = (str || '').trim();
+        if (!s) return null;
+        const incomeKw =
+          /(sueldo|salario|nomina|ingreso|cliente|venta|freelance|anticipo|reembolso|cobr)/i;
+        let tipo = s[0] === '+' || incomeKw.test(s) ? 'ingreso' : 'gasto';
+        const m = s.match(/-?\d[\d,]*\.?\d*/);
+        if (!m) return null;
+        const cantidad = Math.abs(parseFloat(m[0].replace(/,/g, '')));
+        if (!cantidad || isNaN(cantidad)) return null;
+        let rest = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length))
+          .replace(/^[+\-\s]+/, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        // detectar cuenta por nombre
+        let cuentaId = null;
+        for (const c of state.cuentas) {
+          const re = new RegExp(
+            '\\b' + c.nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b',
+            'i',
+          );
+          if (re.test(rest)) {
+            cuentaId = c.id;
+            rest = rest.replace(re, '').replace(/\s+/g, ' ').trim();
+            break;
+          }
+        }
+        const pendiente = !rest || /^pendiente$/i.test(rest);
+        return {
+          tipo,
+          cantidad,
+          categoria: pendiente ? 'Pendiente' : rest,
+          cuentaId,
+          pendiente,
+        };
+      }
+
+      /* ══════════════ MUTACIONES ══════════════ */
+      function addMov(mv) {
+        state.movimientos.unshift({
+          id: uid(),
+          fecha: todayISO(),
+          planeado: null,
+          ...mv,
+        });
+        if (mv.cuentaId) {
+          const c = state.cuentas.find((x) => x.id === mv.cuentaId);
+          if (c) {
+            c.saldo =
+              (+c.saldo || 0) +
+              (mv.tipo === 'ingreso' ? +mv.cantidad : -mv.cantidad);
+          }
+        }
+        commit();
+      }
+      function delItem(type, id) {
+        if (type === 'mov') {
+          const m = state.movimientos.find((x) => x.id === id);
+          if (m && m.cuentaId) {
+            const c = state.cuentas.find((x) => x.id === m.cuentaId);
+            if (c)
+              c.saldo =
+                (+c.saldo || 0) -
+                (m.tipo === 'ingreso' ? +m.cantidad : -m.cantidad);
+          }
+          state.movimientos = state.movimientos.filter((x) => x.id !== id);
+        } else state[type] = state[type].filter((x) => x.id !== id);
+        commit();
+      }
+
+      /* ══════════════ VISTAS ══════════════ */
+      const NAVS = [
+        ['inicio', 'Inicio', '◎'],
+        ['registrar', 'Registrar', '＋'],
+        ['deudas', 'Deudas', '◆'],
+        ['pagos', 'Pagos', '▤'],
+        ['apartados', 'Metas', '◈'],
+        ['universidad', 'Universidad', '🎓'],
+        ['presupuestos', 'Presupuestos', '▧'],
+        ['cobrar', 'Proyectos', '↺'],
+        ['resumen', 'Resumen', '📊'],
+        ['cuentas', 'Cuentas', '▦'],
+        ['mov', 'Historial', '≣'],
+      ];
+      const MOBILE_NAV = [
+        'inicio',
+        'registrar',
+        'deudas',
+        'pagos',
+        'apartados',
+      ];
+
+      function renderNav() {
+        const sn = document.getElementById('sidenav');
+        sn.innerHTML =
+          NAVS.map(
+            ([id, l, ic]) =>
+              `<button data-action="tab" data-tab="${id}" class="${tab === id ? 'on' : ''}"><span class="ic">${ic}</span>${l}</button>`,
+          ).join('') +
+          `<button data-action="config" style="margin-top:6px"><span class="ic">⚙</span>Configuración</button>`;
+        document.getElementById('sidefoot').innerHTML =
+          `Perfil: <b style="color:var(--sub)">${esc(meta.active)}</b>`;
+        const bn = document.getElementById('botnav');
+        bn.innerHTML = MOBILE_NAV.map((id) => {
+          const n = NAVS.find((x) => x[0] === id);
+          return `<button data-action="tab" data-tab="${id}" class="${tab === id ? 'on' : ''}"><span class="ic">${n[2]}</span>${n[1]}</button>`;
+        }).join('');
+      }
+
+      function render() {
+        renderNav();
+        const el = document.getElementById('main');
+        const min = state.settings.modoMinimo;
+        let html = topbar();
+        if (tab === 'inicio') html += min ? homeMinimo() : home();
+        else if (tab === 'registrar') html += registrar();
+        else if (tab === 'deudas') html += deudas();
+        else if (tab === 'pagos') html += pagos();
+        else if (tab === 'apartados') html += apartados();
+        else if (tab === 'cobrar') html += cobrar();
+        else if (tab === 'universidad') html += universidad();
+        else if (tab === 'presupuestos') html += presupuestos();
+        else if (tab === 'resumen') html += resumen();
+        else if (tab === 'cuentas') html += cuentas();
+        else if (tab === 'mov') html += historial();
+        el.innerHTML = `<div class="fade">${html}</div>`;
+      }
+
+      function topbar() {
+        const min = state.settings.modoMinimo;
+        return `<div class="topbar">
+    <div class="brand" style="display:flex">
+      <div class="logo" style="width:32px;height:32px;font-size:15px">₣</div>
+      <div><small>${esc(meta.active)}</small><b>${titulo()}</b></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="iconbtn" data-action="toggle-min" title="Modo mínimo" style="${min ? 'border-color:var(--lineHi);color:var(--copper2)' : ''}">◐</button>
+      <button class="iconbtn" data-action="config" title="Configuración">⚙</button>
+    </div>
+  </div>`;
+      }
+      function titulo() {
+        return (
+          {
+            inicio: 'Resumen',
+            registrar: 'Registrar',
+            deudas: 'Deudas',
+            pagos: 'Pagos y suscripciones',
+            apartados: 'Metas y apartados',
+            cobrar: 'Proyectos y por cobrar',
+            universidad: 'Universidad',
+            presupuestos: 'Presupuestos',
+            resumen: 'Resumen semanal / mensual',
+            cuentas: 'Cuentas',
+            mov: 'Historial',
+          }[tab] || 'Finzen'
+        );
+      }
+
+      /* ── INICIO ── */
+      function heroCard() {
+        const disp = disponibleReal();
+        return `<div class="hero"><div class="glow"></div>
+    <div style="position:relative">
+      <div class="lbl">Disponible real</div>
+      <div class="big num" style="color:${disp < 0 ? 'var(--bad)' : 'var(--text)'}">${money(disp)}</div>
+      <div class="today"><b class="num">${money(gastarHoy())}</b><span>puedes gastar hoy</span></div>
+      <div style="margin-top:10px;color:var(--faint);font-size:12px" class="num">
+        Dinero en cuentas ${money(dineroReal())} · apartado ${money(apartadoTotal() + (+state.settings.colchon || 0))}
+      </div>
+    </div></div>`;
+      }
+      function minis() {
+        return `<div class="miniRow">
+    ${mini('◆ Deudas', 'var(--bad)', money(deudaTotal()), `${state.deudas.filter((d) => d.estado !== 'liquidada').length} activas`, 'deudas')}
+    ${mini('▤ Pagos próx.', 'var(--warn)', money(state.pagos.filter((p) => p.estado !== 'pagado').reduce((a, p) => a + (+p.cantidad || 0), 0)), `${state.pagos.filter((p) => p.estado !== 'pagado').length} pendientes`, 'pagos')}
+    ${mini('◈ Ahorrado', 'var(--copper2)', money(state.apartados.reduce((a, x) => a + (+x.ahorrado || 0), 0)), `${state.apartados.length} metas`, 'apartados')}
+    ${mini('↺ Por cobrar', 'var(--ok)', money(state.cobrar.filter((c) => c.estado !== 'pagado').reduce((a, c) => a + (+c.cantidad || 0), 0)), `${state.cobrar.filter((c) => c.estado !== 'pagado').length} clientes`, 'cobrar')}
+  </div>`;
+      }
+      const mini = (t, col, v, s, tab) =>
+        `<div class="mini" data-action="tab" data-tab="${tab}" style="cursor:pointer"><div class="t" style="color:${col}">${t}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
+      function moreLinks() {
+        return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+    <button class="chip" data-action="tab" data-tab="universidad">🎓 Universidad</button>
+    <button class="chip" data-action="tab" data-tab="presupuestos">▧ Presupuestos</button>
+    <button class="chip" data-action="tab" data-tab="cobrar">↺ Proyectos</button>
+    <button class="chip" data-action="tab" data-tab="resumen">📊 Resumen</button>
+    <button class="chip" data-action="tab" data-tab="cuentas">▦ Cuentas</button>
+    <button class="chip" data-action="tab" data-tab="mov">≣ Historial</button>
+    <button class="chip" data-action="sync" style="${state.settings.syncUrl ? 'color:var(--copper2)' : ''}">⟳ Sincronizar</button>
+    <button class="chip" data-action="config">⚙ Configuración</button>
+  </div>`;
+      }
+
+      function attnCard() {
+        const a = atenciones();
+        const body = a.length
+          ? a
+              .map(
+                (x) => `<div class="attn">
+      <span class="dot" style="background:var(--${x.cls === 'gray' ? 'gray' : x.cls})"></span>
+      <div class="txt"><b>${esc(x.b)}</b><small>${esc(x.s)}</small></div>
+      <button class="go" data-action="tab" data-tab="${x.tab}">Ver</button>
+    </div>`,
+              )
+              .join('')
+          : `<div class="empty">Todo bajo control. Nada urgente por ahora. 🟢</div>`;
+        return `<div class="card pad0">${body}</div>`;
+      }
+      function salidasCard() {
+        const g = gastoSalidas(),
+          pres = +state.settings.presupuestoSalidas || 0,
+          disp = Math.max(0, pres - g);
+        const pct = pres > 0 ? clamp((g / pres) * 100, 0, 100) : 0;
+        const over = g > pres;
+        return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <b>Salidas · ${state.settings.periodoSalidas}</b>
+      <span class="pill ${over ? 'p-bad' : pct > 80 ? 'p-warn' : 'p-ok'}">${over ? 'Agotado' : money(disp) + ' libre'}</span>
+    </div>
+    <div class="track"><div class="fill" style="width:${pct}%;${over ? 'background:linear-gradient(90deg,#b5533b,#E8846C)' : ''}"></div></div>
+    <div class="num" style="color:var(--faint);font-size:12.5px;margin-top:8px">${money(g)} de ${money(pres)}${over ? ` · ${money(g - pres)} sobre lo planeado` : ''}</div>
+  </div>`;
+      }
+      function proxPagosMini() {
+        const list = [...state.pagos.filter((p) => p.estado !== 'pagado')]
+          .sort(
+            (a, b) => (daysUntil(a.fecha) ?? 999) - (daysUntil(b.fecha) ?? 999),
+          )
+          .slice(0, 4);
+        if (!list.length) return '';
+        return `<h2 class="sec">Próximos pagos <button class="link" data-action="tab" data-tab="pagos">Ver todo</button></h2>
+    <div class="card pad0">${list.map(pagoRow).join('')}</div>`;
+      }
+
+      function modoSelector() {
+        const m = state.settings.modoPresupuesto || 'normal';
+        const opt = (id, l) =>
+          `<button data-action="modo" data-m="${id}" class="${m === id ? 'on' : ''}">${l}</button>`;
+        return `<div class="seg" style="margin-top:12px">${opt('normal', 'Normal')}${opt('ahorro', 'Ahorro')}${opt('emergencia', 'Emergencia')}</div>`;
+      }
+      function home() {
+        return `<div class="home-grid">
+    <div class="col">
+      ${heroCard()}
+      ${modoSelector()}
+      ${minis()}
+      <h2 class="sec">Necesitas atender esto <button class="link" data-action="cierre">Cierre diario</button></h2>
+      ${attnCard()}
+    </div>
+    <div class="col">
+      <h2 class="sec">Captura rápida</h2>
+      ${quickAdd()}
+      <h2 class="sec">Salidas</h2>
+      ${salidasCard()}
+      ${proxPagosMini()}
+      ${moreLinks()}
+    </div>
+  </div>`;
+      }
+      function homeMinimo() {
+        const a = atenciones()[0];
+        return `${heroCard()}
+    <h2 class="sec">Lo único importante ahora</h2>
+    <div class="card pad0">${a ? `<div class="attn"><span class="dot" style="background:var(--${a.cls})"></span><div class="txt"><b>${esc(a.b)}</b><small>${esc(a.s)}</small></div><button class="go" data-action="tab" data-tab="${a.tab}">Ver</button></div>` : `<div class="empty">Nada urgente. 🟢</div>`}</div>
+    <h2 class="sec">Registrar</h2>
+    ${quickAdd()}
+    <button class="addbtn" data-action="toggle-min" style="margin-top:16px">Salir del modo mínimo</button>`;
+      }
+
+      /* ── captura rápida ── */
+      function quickAdd() {
+        const activeAcc = state._quickAcc || state.settings.syncCuenta || '';
+        const accName = activeAcc
+          ? state.cuentas.find((c) => c.id === activeAcc)?.nombre || 'Cuenta'
+          : 'Ninguna';
+        const cur = state._quickCur || 'MXN';
+        const isIncome = state._quickType === 'ingreso';
+
+        return `<div class="quick">
+    <div class="qrow">
+      <input id="qin" class="qin" placeholder="Ej: 75 venta de archivos" autocomplete="off" inputmode="decimal">
+      <button class="qbtn" data-action="quick">Registrar</button>
+    </div>
+    
+    <div class="seg" style="margin-top:12px; margin-bottom:8px">
+      <button data-action="chip-type" data-val="gasto" class="${!isIncome ? 'on' : ''}">🔴 Gasto</button>
+      <button data-action="chip-type" data-val="ingreso" class="${isIncome ? 'on' : ''}">🟢 Ingreso</button>
+    </div>
+
+    <div class="seg" style="margin-bottom:10px">
+      <button data-action="chip-cur" data-val="MXN" class="${cur === 'MXN' ? 'on' : ''}">🇲🇽 MXN</button>
+      <button data-action="chip-cur" data-val="USD" class="${cur === 'USD' ? 'on' : ''}">🇺🇸 USD ($${usdRate()})</button>
+    </div>
+
+    <div class="chips" style="margin-top:4px">
+      <span class="hint" style="width:100%; margin-bottom:4px">Cuenta destino: <b style="color:var(--copper2)">${esc(accName)}</b></span>
+      <button class="chip ${!activeAcc ? 'acc' : ''}" data-action="chip-acc" data-val="">Ninguna</button>
+      ${state.cuentas.map((c) => `<button class="chip ${activeAcc === c.id ? 'acc' : ''}" data-action="chip-acc" data-val="${c.id}">${esc(c.nombre)}</button>`).join('')}
+    </div>
+    
+    <div class="hint" style="margin-top:10px">Solo escribe el monto y el concepto. La app usará las opciones de arriba automáticamente.</div>
+  </div>`;
+      }
+
+      /* ── REGISTRAR (tab) ── */
+      function registrar() {
+        return `${quickAdd()}
+    <h2 class="sec">Movimientos recientes</h2>
+    ${
+      state.movimientos.length
+        ? `<div class="card pad0">${state.movimientos.slice(0, 8).map(movRow).join('')}</div>`
+        : `<div class="empty">Aún no registras nada. Usa la barra de arriba: <b>-250 super</b> y Enter.</div>`
+    }`;
+      }
+      function movRow(m) {
+        const t = catTint(m.categoria);
+        const imp =
+          m.tipo === 'gasto' && m.planeado === false
+            ? '<span class="pill p-warn" style="margin-left:4px">no planeado</span>'
+            : '';
+        return `<div class="row">
+    <div class="badge" style="background:${t}1f;color:${t};border:1px solid ${t}33">${esc((m.categoria || '?')[0].toUpperCase())}</div>
+    <div class="grow"><div class="nm">${esc(m.categoria)} ${m.pendiente ? '<span class="pill p-info" style="margin-left:4px">clasificar</span>' : ''}${imp}</div>
+      <div class="mt">${new Date(m.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}${m.cuentaId ? ' · ' + esc((state.cuentas.find((c) => c.id === m.cuentaId) || {}).nombre || '') : ''}${m.fromTelegram ? ' · 📲' : ''}</div></div>
+    <div class="amt num" style="color:${m.tipo === 'ingreso' ? 'var(--ok)' : 'var(--text)'}">${m.tipo === 'ingreso' ? '+' : '−'}${money(m.cantidad)}</div>
+    ${m.pendiente ? `<button class="del" data-action="classify" data-id="${m.id}" style="color:var(--copper2)">clasificar</button>` : ''}
+    ${m.tipo === 'gasto' && !m.pendiente ? `<button class="del" data-action="impulso" data-id="${m.id}" title="¿Planeado?">${m.planeado === false ? '●' : m.planeado === true ? '✓' : '?'}</button>` : ''}
+    <button class="del" data-action="dup" data-id="${m.id}" title="Repetir">⧉</button>
+    <button class="del" data-action="del" data-type="mov" data-id="${m.id}">✕</button>
+  </div>`;
+      }
+
+      /* ── DEUDAS ── */
+      function deudas() {
+        const activas = state.deudas.filter((d) => d.estado !== 'liquidada');
+        const liq = state.deudas.filter((d) => d.estado === 'liquidada');
+        return `${activas.length ? activas.map(deudaCard).join('') : `<div class="empty">Sin deudas registradas.${state.deudas.length ? '' : ' ¿Quieres cargar tu lista base (Nu, C&A, Stori, BBVA) para solo llenar montos?'}</div>${state.deudas.length ? '' : `<button class="addbtn" data-action="seed-deudas">Cargar lista base</button>`}`}
+    <button class="addbtn" data-action="add-deuda">＋ Agregar deuda</button>
+    ${liq.length ? `<h2 class="sec">Liquidadas 🎉</h2>${liq.map((d) => `<div class="card" style="opacity:.7; display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;"><div><b>${esc(d.nombre)}</b> <span class="pill p-ok">Liquidada</span></div><button class="del" data-action="del" data-type="deudas" data-id="${d.id}">✕</button></div>`).join('')}` : ''}`;
+      }
+      function deudaCard(d) {
+        const st = estadoFecha(d.fechaLimite, d.verificado !== false);
+        const faltan = Math.max(0, (+d.saldo || 0) - (+d.apartado || 0));
+        const pct =
+          d.saldo > 0 ? clamp(((d.apartado || 0) / d.saldo) * 100, 0, 100) : 0;
+        return `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <div class="grow"><div style="display:flex;gap:8px;align-items:center"><b>${esc(d.nombre)}</b><span class="pill p-${st.cls}">${st.label}</span></div>
+        <div class="mt num" style="color:var(--faint);font-size:12.5px;margin-top:3px">${d.verificado === false ? 'Monto por confirmar' : `Saldo ${money(d.saldo)} · mínimo ${money(d.pagoMinimo)}`}</div></div>
+      <button class="del" data-action="del" data-type="deudas" data-id="${d.id}">✕</button>
+    </div>
+    ${
+      d.verificado === false
+        ? `<button class="addbtn" data-action="edit-deuda" data-id="${d.id}" style="margin-top:10px">Confirmar saldo y fecha</button>`
+        : `
+      <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+      <div class="num" style="font-size:12.5px;color:var(--faint);margin-top:7px">Apartado ${money(d.apartado)}${faltan > 0 ? ` · faltan ${money(faltan)}` : ' · cubierto ✓'}</div>
+      <div style="display:flex;gap:8px;margin-top:11px">
+        <button class="chip" data-action="apartar" data-type="deudas" data-id="${d.id}" style="color:var(--copper2)">Apartar</button>
+        <button class="chip" data-action="pagar-deuda" data-id="${d.id}">Registrar pago</button>
+        <button class="chip" data-action="edit-deuda" data-id="${d.id}">Editar</button>
+      </div>`
+    }
+  </div>`;
+      }
+
+      /* ── PAGOS / SUSCRIPCIONES ── */
+      function pagos() {
+        const list = [...state.pagos].sort((a, b) => {
+          const A = a.estado === 'pagado' ? 9999 : (daysUntil(a.fecha) ?? 998);
+          const B = b.estado === 'pagado' ? 9999 : (daysUntil(b.fecha) ?? 998);
+          return A - B;
+        });
+        const subsMens = state.pagos
+          .filter((p) => p.recurrente)
+          .reduce((a, p) => a + (+p.cantidad || 0), 0);
+        return `${subsMens ? `<div class="card" style="margin-bottom:12px"><b>Recurrentes</b><div class="num" style="color:var(--faint);font-size:13px;margin-top:3px">${money(subsMens)} al mes · ${money(subsMens * 12)} al año</div></div>` : ''}
+    ${list.length ? `<div class="card pad0">${list.map(pagoRow).join('')}</div>` : `<div class="empty">Sin pagos ni suscripciones.</div>`}
+    <button class="addbtn" data-action="add-pago">＋ Agregar pago o suscripción</button>`;
+      }
+      function pagoRow(p) {
+        const paid = p.estado === 'pagado';
+        const st = paid
+          ? { cls: 'ok', label: 'Pagado ✓' }
+          : estadoFecha(p.fecha);
+        const faltan = Math.max(0, (+p.cantidad || 0) - (+p.apartado || 0));
+        const t = catTint(p.nombre);
+        return `<div class="row">
+    <div class="badge" style="background:${t}1f;color:${t};border:1px solid ${t}33">${esc((p.nombre || '?')[0].toUpperCase())}</div>
+    <div class="grow"><div class="nm">${esc(p.nombre)} ${p.recurrente ? '<span class="pill p-info" style="margin-left:4px">' + esc(p.frecuencia || 'mensual') + '</span>' : ''}</div>
+      <div class="mt num">${money(p.cantidad)}${!paid && faltan > 0 ? ` · faltan ${money(faltan)}` : ''}</div></div>
+    <span class="pill p-${st.cls}">${st.label}</span>
+    ${
+      !paid
+        ? `<button class="del" data-action="apartar" data-type="pagos" data-id="${p.id}" style="color:var(--copper2)">apartar</button>
+    <button class="del" data-action="pay-pago" data-id="${p.id}" style="color:var(--ok)">✓</button>`
+        : ''
+    }
+    <button class="del" data-action="del" data-type="pagos" data-id="${p.id}">✕</button>
+  </div>`;
+      }
+
+      /* ── APARTADOS / METAS ── */
+      function apartados() {
+        return `${state.apartados.length ? state.apartados.map(potCard).join('') : `<div class="empty">Crea una meta (lentes, fondo de emergencia, equipo) o un apartado para separar dinero sin gastarlo.</div>`}
+    <button class="addbtn" data-action="add-apartado">＋ Nueva meta o apartado</button>`;
+      }
+      function potCard(p) {
+        const pct =
+          p.objetivo > 0
+            ? clamp(((p.ahorrado || 0) / p.objetivo) * 100, 0, 100)
+            : null;
+        const prio = p.prioridad || 'meta';
+        return `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div class="grow"><div style="display:flex;gap:8px;align-items:center"><b>${esc(p.nombre)}</b>
+        <span class="pill p-${prio === 'necesidad' ? 'bad' : prio === 'urgente' ? 'bad' : 'info'}">${esc(prio)}</span></div>
+        <div class="mt num" style="font-size:12.5px;margin-top:3px">${money(p.ahorrado)}${p.objetivo > 0 ? ` de ${money(p.objetivo)}` : ' ahorrado'}${p.motivo ? ` · ${esc(p.motivo)}` : ''}</div></div>
+      ${pct !== null ? `<b class="num" style="color:var(--copper2)">${Math.round(pct)}%</b>` : ''}
+      <button class="del" data-action="del" data-type="apartados" data-id="${p.id}">✕</button>
+    </div>
+    ${pct !== null ? `<div class="track"><div class="fill" style="width:${pct}%"></div></div>` : ''}
+    <div style="display:flex;gap:8px;margin-top:11px">
+      <button class="chip" data-action="aportar" data-id="${p.id}" style="color:var(--ok)">Aportar</button>
+      <button class="chip" data-action="retirar" data-id="${p.id}">Retirar</button>
+    </div>
+  </div>`;
+      }
+
+      /* ── PROYECTOS (flujo real: fuente, tipo, timeline, pagos parciales) ── */
+      function parcs(c) {
+        return c.parcialidades && c.parcialidades.length ? c.parcialidades : [];
+      }
+      function totalProy(c) {
+        return parcs(c).reduce((a, p) => a + (+p.monto || 0), 0);
+      }
+      function cobradoProy(c) {
+        return parcs(c)
+          .filter((p) => p.cobrado)
+          .reduce((a, p) => a + (+p.mxn || aMXN(p.monto, c.moneda)), 0);
+      }
+      function pendienteProy(c) {
+        return parcs(c)
+          .filter((p) => !p.cobrado)
+          .reduce((a, p) => a + (+p.monto || 0), 0);
+      }
+      function gananciaReal(c) {
+        const t = totalProy(c);
+        return t - t * ((+c.comision || 0) / 100) - (+c.herramientas || 0);
+      }
+      /* estados del proyecto */
+      const PROY_ESTADOS = [
+        { id: 'cotizacion', l: 'Cotización', cls: 'gray' },
+        { id: 'anticipo', l: 'Esperando anticipo', cls: 'warn' },
+        { id: 'progreso', l: 'En progreso', cls: 'info' },
+        { id: 'entregado', l: 'Entregado', cls: 'info' },
+        { id: 'confirmado', l: 'Confirmado', cls: 'ok' },
+        { id: 'cobrando', l: 'Esperando pago', cls: 'warn' },
+        { id: 'pagado', l: 'Pagado ✓', cls: 'ok' },
+        { id: 'cancelado', l: 'Cancelado', cls: 'gray' },
+      ];
+      function proyEstado(id) {
+        return PROY_ESTADOS.find((e) => e.id === id) || PROY_ESTADOS[0];
+      }
+
+      let filtroProyecto = 'activos';
+      function cobrar() {
+        const all = state.cobrar;
+        const activos = all.filter(
+          (c) => c.estado !== 'pagado' && c.estado !== 'cancelado',
+        );
+        const terminados = all.filter(
+          (c) => c.estado === 'pagado' || c.estado === 'cancelado',
+        );
+        const list =
+          filtroProyecto === 'todos'
+            ? all
+            : filtroProyecto === 'terminados'
+              ? terminados
+              : activos;
+        const pendMXN = activos.reduce(
+          (a, c) => a + aMXN(pendienteProy(c), c.moneda),
+          0,
+        );
+        const cobradoMXN = all.reduce((a, c) => a + cobradoProy(c), 0);
+        return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="chip" data-action="converter" style="color:var(--copper2)">⇄ USD/MXN · $1 = ${money(usdRate())}</button>
+    </div>
+    <div class="miniRow" style="margin-bottom:12px">
+      ${mini('Pendiente por cobrar', 'var(--warn)', money(pendMXN), activos.length + ' proyecto(s)', 'cobrar')}
+      ${mini('Cobrado total', 'var(--ok)', money(cobradoMXN), all.length + ' proyecto(s)', 'cobrar')}
+    </div>
+    <div class="seg" style="margin-bottom:12px">
+      ${['activos', 'todos', 'terminados'].map((f) => `<button data-action="filtro-proy" data-f="${f}" class="${filtroProyecto === f ? 'on' : ''}">${{ activos: 'Activos', todos: 'Todos', terminados: 'Terminados' }[f]}</button>`).join('')}
+    </div>
+    ${list.length ? list.map(cobrarRow).join('') : `<div class="empty">Registra tus proyectos con todo el flujo: fuente, tipo de trabajo, fechas, pagos divididos.</div>`}
+    <button class="addbtn" data-action="add-cobrar">＋ Nuevo proyecto</button>`;
+      }
+      function cobrarRow(c) {
+        const est = proyEstado(c.estado);
+        const P = parcs(c),
+          total = totalProy(c),
+          pend = pendienteProy(c),
+          gr = gananciaReal(c);
+        const cobN = P.filter((p) => p.cobrado).length;
+        const usd = c.moneda === 'USD';
+        const tieneCostos =
+          (+c.comision || 0) > 0 || (+c.herramientas || 0) > 0;
+        const fEntrega = c.fechaEntregaReal
+          ? new Date(c.fechaEntregaReal).toLocaleDateString('es-MX', {
+              day: 'numeric',
+              month: 'short',
+            })
+          : '';
+        const fDeadline = c.fechaEntrega
+          ? new Date(c.fechaEntrega).toLocaleDateString('es-MX', {
+              day: 'numeric',
+              month: 'short',
+            })
+          : '';
+        const late =
+          c.fechaEntrega &&
+          c.fechaEntregaReal &&
+          c.fechaEntregaReal > c.fechaEntrega;
+        return `<div class="card" style="margin-bottom:12px">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div class="badge" style="background:${c.fuente === 'agencia' ? 'rgba(127,178,232,.15)' : 'rgba(92,201,141,.15)'};color:${c.fuente === 'agencia' ? 'var(--info)' : 'var(--ok)'};border:1px solid ${c.fuente === 'agencia' ? 'rgba(127,178,232,.25)' : 'rgba(92,201,141,.25)'}">${c.fuente === 'agencia' ? 'A' : 'D'}</div>
+      <div class="grow">
+        <div class="nm">${esc(c.cliente)} · ${esc(c.proyecto || c.tipoTrabajo || 'Proyecto')}
+          <span class="pill p-${est.cls}" style="margin-left:4px">${est.l}</span>
+          <span class="pill p-${usd ? 'warn' : 'ok'}" style="margin-left:4px">${usd ? 'USD' : 'MXN'}</span></div>
+        <div class="mt" style="font-size:12px;margin-top:3px;color:var(--faint)">${c.fuente === 'agencia' ? 'Agencia' : 'Directo'}${c.tipoTrabajo ? ' · ' + esc(c.tipoTrabajo) : ''}</div>
+        <div class="mt num" style="font-size:12.5px;margin-top:3px">
+          Total ${fmtM(total, c.moneda)}${usd ? ' ≈ ' + money(aMXN(total, c.moneda)) : ''}${tieneCostos ? ' · ganancia ' + fmtM(gr, c.moneda) : ''}
+        </div>
+      </div>
+      <button class="del" data-action="edit-proy" data-id="${c.id}" style="color:var(--copper2)">✎</button>
+      <button class="del" data-action="del" data-type="cobrar" data-id="${c.id}">✕</button>
+    </div>
+
+    ${/* Timeline */ ''}
+    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--faint)">
+      ${fDeadline ? `<span>📅 Deadline: ${fDeadline}</span>` : ''}
+      ${fEntrega ? `<span>${late ? '⚠️' : '✓'} Entregado: ${fEntrega}${late ? ' (tarde)' : ''}</span>` : ''}
+      ${c.fechaConfirmado ? `<span>✓ Confirmado: ${new Date(c.fechaConfirmado).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</span>` : ''}
+      ${c.fechaPedidoPago ? `<span>💸 Pedí pago: ${new Date(c.fechaPedidoPago).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</span>` : ''}
+      ${c.fechaEsperadaPago ? `<span>🕐 Llega: ${new Date(c.fechaEsperadaPago).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}${daysUntil(c.fechaEsperadaPago) !== null ? ' (' + daysUntil(c.fechaEsperadaPago) + 'd)' : ''}</span>` : ''}
+    </div>
+
+    ${/* Pagos */ ''}
+    ${
+      P.length
+        ? `<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+      ${P.map((p, i) => {
+        const pState = p.estado || (p.cobrado ? 'pagado' : 'pendiente');
+        const stateLabel =
+          pState === 'confirmado'
+            ? '<span class="pill p-info" style="margin-left:4px">Confirmado</span>'
+            : pState === 'pagado'
+              ? '<span class="pill p-ok" style="margin-left:4px">Pagado ✓</span>'
+              : '<span class="pill p-gray" style="margin-left:4px">Pendiente</span>';
+        return `<div class="row" style="padding:8px 0;border:none;gap:8px">
+          <div style="width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;background:${pState === 'pagado' ? 'var(--ok)' : pState === 'confirmado' ? 'var(--info)' : 'var(--faint)'}"></div>
+          <div class="grow">
+            <div style="font-size:13px;font-weight:500">Pago ${i + 1} · <span class="num">${fmtM(p.monto, c.moneda)}</span> ${stateLabel}
+              ${p.cobrado && p.mxn ? ' → <span class="num" style="color:var(--ok)">' + money(p.mxn) + ' recibidos</span>' : ''}</div>
+            ${p.fechaCobro ? `<div class="mt" style="font-size:11px">Cobrado: ${new Date(p.fechaCobro).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</div>` : ''}
+          </div>
+          ${
+            pState !== 'pagado'
+              ? `
+            ${pState !== 'confirmado' ? `<button class="chip" data-action="cambiar-parc-estado" data-id="${c.id}" data-pi="${i}" data-est="confirmado" style="padding:5px 10px;font-size:12px;color:var(--info)">Confirmar</button>` : ''}
+            <button class="chip" data-action="cobrar-parc" data-id="${c.id}" data-pi="${i}" style="color:var(--ok);padding:5px 10px;font-size:12px">Cobré</button>
+            <button class="del" data-action="edit-parc" data-id="${c.id}" data-pi="${i}" style="color:var(--copper2)">✎</button>
+          `
+              : ''
+          }
+        </div>`;
+      }).join('')}
+      <div style="font-size:12px;color:var(--faint);margin-top:4px" class="num">
+        ${cobN}/${P.length} cobrados${pend > 0 ? ' · falta ' + fmtM(pend, c.moneda) : ''}
+      </div>
+    </div>`
+        : `<button class="addbtn" data-action="add-parc-proy" data-id="${c.id}" style="margin-top:8px">＋ Agregar pago</button>`
+    }
+    ${
+      c.estado !== 'pagado'
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="chip" data-action="edit-proy" data-id="${c.id}" style="color:var(--copper2)">Editar proyecto</button>
+      <button class="chip" data-action="add-parc-proy" data-id="${c.id}">＋ Agregar pago</button>
+      <button class="chip" data-action="cambiar-estado" data-id="${c.id}">Cambiar estado</button>
+    </div>`
+        : ''
+    }
+  </div>`;
+      }
+
+      /* ── UNIVERSIDAD ── */
+      function universidad() {
+        const pend = state.universidad.filter((u) => !u.pagado);
+        const totalPend = pend.reduce(
+          (a, u) => a + Math.max(0, (+u.costo || 0) - (+u.apartado || 0)),
+          0,
+        );
+        return `${state.universidad.length ? `<div class="card" style="margin-bottom:12px"><b>Falta cubrir</b><div class="num" style="font-size:22px;font-weight:700;margin-top:2px;color:${totalPend > 0 ? 'var(--warn)' : 'var(--ok)'}">${money(totalPend)}</div></div>` : ''}
+    ${state.universidad.length ? state.universidad.map(univRow).join('') : `<div class="empty">Registra inscripción, colegiatura, exámenes, materiales… con su fecha límite y consecuencia de no pagar.</div>`}
+    <button class="addbtn" data-action="add-univ">＋ Agregar concepto</button>`;
+      }
+      function univRow(u) {
+        const paid = !!u.pagado;
+        const st = paid
+          ? { cls: 'ok', label: 'Pagado ✓' }
+          : estadoFecha(u.fechaLimite);
+        const faltan = Math.max(0, (+u.costo || 0) - (+u.apartado || 0));
+        const pct =
+          u.costo > 0 ? clamp(((u.apartado || 0) / u.costo) * 100, 0, 100) : 0;
+        return `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div class="grow"><div style="display:flex;gap:8px;align-items:center"><b>${esc(u.concepto)}</b><span class="pill p-${st.cls}">${st.label}</span></div>
+        <div class="mt num" style="font-size:12.5px;margin-top:3px">${money(u.costo)}${!paid && faltan > 0 ? ` · faltan ${money(faltan)}` : ''}</div>
+        ${u.consecuencia ? `<div class="mt" style="color:var(--bad);font-size:12px;margin-top:3px">⚠ ${esc(u.consecuencia)}</div>` : ''}</div>
+      <button class="del" data-action="del" data-type="universidad" data-id="${u.id}">✕</button>
+    </div>
+    ${
+      !paid
+        ? `<div class="track"><div class="fill" style="width:${pct}%"></div></div>
+      <div style="display:flex;gap:8px;margin-top:11px">
+        <button class="chip" data-action="apartar-univ" data-id="${u.id}" style="color:var(--copper2)">Apartar</button>
+        <button class="chip" data-action="pagar-univ" data-id="${u.id}" style="color:var(--ok)">Marcar pagado</button>
+      </div>`
+        : ''
+    }
+  </div>`;
+      }
+
+      /* ── PRESUPUESTOS por categoría ── */
+      function presupuestos() {
+        return `<div class="hint" style="margin-bottom:12px">Define un límite por categoría y periodo. Se reinicia solo al empezar cada periodo.</div>
+    ${state.presupuestos.length ? state.presupuestos.map(presRow).join('') : `<div class="empty">Sin presupuestos. Crea uno para comida, transporte, ocio…</div>`}
+    <button class="addbtn" data-action="add-pres">＋ Nuevo presupuesto</button>`;
+      }
+      function presRow(p) {
+        const g = gastoEnPeriodo(p.categoria, p.periodo),
+          lim = +p.limite || 0,
+          disp = Math.max(0, lim - g);
+        const pct = lim > 0 ? clamp((g / lim) * 100, 0, 100) : 0,
+          over = g > lim;
+        return `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <b>${esc(p.categoria)} <span style="color:var(--faint);font-weight:400;font-size:12px">· ${esc(p.periodo)}</span></b>
+      <span class="pill ${over ? 'p-bad' : pct > 80 ? 'p-warn' : 'p-ok'}">${over ? 'Agotado' : money(disp) + ' libre'}</span>
+      <button class="del" data-action="del" data-type="presupuestos" data-id="${p.id}">✕</button>
+    </div>
+    <div class="track"><div class="fill" style="width:${pct}%;${over ? 'background:linear-gradient(90deg,#b5533b,#E8846C)' : ''}"></div></div>
+    <div class="num" style="color:var(--faint);font-size:12.5px;margin-top:8px">${money(g)} de ${money(lim)}${over ? ` · ${money(g - lim)} sobre lo planeado` : ''}</div>
+  </div>`;
+      }
+
+      /* ── RESUMEN semanal / mensual ── */
+      let resumenView = 'mes';
+      function rangoResumen(v, offset = 0) {
+        const now = new Date();
+        let a, b;
+        if (v === 'semana') {
+          const dow = (now.getDay() + 6) % 7;
+          a = new Date(now);
+          a.setDate(now.getDate() - dow - 7 * offset);
+          b = new Date(a);
+          b.setDate(a.getDate() + 7);
+        } else {
+          a = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+          b = new Date(now.getFullYear(), now.getMonth() - offset + 1, 1);
+        }
+        a.setHours(0, 0, 0, 0);
+        return { a, b };
+      }
+      function sumaRango(pred, r) {
+        return state.movimientos
+          .filter((m) => {
+            const d = D(m.fecha);
+            return d && d >= r.a && d < r.b && pred(m);
+          })
+          .reduce((s, m) => s + (+m.cantidad || 0), 0);
+      }
+      function resumen() {
+        const v = resumenView;
+        const r0 = rangoResumen(v, 0),
+          r1 = rangoResumen(v, 1);
+        const inNow = sumaRango((m) => m.tipo === 'ingreso', r0),
+          egNow = sumaRango((m) => m.tipo === 'gasto', r0);
+        const inPrev = sumaRango((m) => m.tipo === 'ingreso', r1),
+          egPrev = sumaRango((m) => m.tipo === 'gasto', r1);
+        const bal = inNow - egNow;
+        // por categoría
+        const byCat = {};
+        state.movimientos
+          .filter((m) => {
+            const d = D(m.fecha);
+            return m.tipo === 'gasto' && d && d >= r0.a && d < r0.b;
+          })
+          .forEach((m) => {
+            const k = m.categoria || 'Otros';
+            byCat[k] = (byCat[k] || 0) + (+m.cantidad || 0);
+          });
+        const cats = Object.entries(byCat)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6);
+        const maxCat = cats.length ? cats[0][1] : 1;
+        // impulsivas
+        const impul = state.movimientos.filter((m) => {
+          const d = D(m.fecha);
+          return (
+            m.tipo === 'gasto' &&
+            m.planeado === false &&
+            d &&
+            d >= r0.a &&
+            d < r0.b
+          );
+        });
+        const impulSum = impul.reduce((a, m) => a + (+m.cantidad || 0), 0);
+        const delta = (now, prev) => {
+          if (!prev) return '';
+          const d = Math.round(((now - prev) / prev) * 100);
+          return `<span style="color:${d > 0 ? 'var(--bad)' : 'var(--ok)'};font-size:12px"> ${d > 0 ? '▲' : '▼'}${Math.abs(d)}%</span>`;
+        };
+        return `<div class="seg">
+      <button data-action="resv" data-v="semana" class="${v === 'semana' ? 'on' : ''}">Esta semana</button>
+      <button data-action="resv" data-v="mes" class="${v === 'mes' ? 'on' : ''}">Este mes</button>
+    </div>
+    <div class="miniRow">
+      ${mini('Ingresos', 'var(--ok)', money(inNow), 'vs anterior' + delta(inNow, inPrev), 'resumen')}
+      ${mini('Gastos', 'var(--bad)', money(egNow), 'vs anterior' + delta(egNow, egPrev), 'resumen')}
+      ${mini('Balance', bal >= 0 ? 'var(--ok)' : 'var(--bad)', money(bal), v === 'semana' ? 'semanal' : 'mensual', 'resumen')}
+      ${mini('No planeado', 'var(--warn)', money(impulSum), impul.length + ' compras', 'resumen')}
+    </div>
+    <h2 class="sec">Gasto por categoría</h2>
+    ${
+      cats.length
+        ? `<div class="card">${cats
+            .map(
+              ([k, val]) => `
+      <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(k)}</span><b class="num">${money(val)}</b></div>
+      <div class="track" style="margin-top:5px"><div class="fill" style="width:${(val / maxCat) * 100}%;background:${catTint(k)}"></div></div></div>`,
+            )
+            .join('')}</div>`
+        : `<div class="empty">Sin gastos en este periodo.</div>`
+    }
+    ${
+      impul.length
+        ? `<h2 class="sec">Compras no planeadas</h2><div class="card"><div class="num" style="font-size:18px;font-weight:600">${money(impulSum)}</div><div class="hint">${impul
+            .map((m) => esc(m.motivo || m.categoria))
+            .slice(0, 5)
+            .join(' · ')}</div></div>`
+        : ''
+    }
+    <h2 class="sec">Herramientas</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="chip" data-action="import-csv">⇪ Importar CSV</button>
+      <button class="chip" data-action="cierre">🌙 Cierre diario</button>
+      <button class="chip" data-action="notif">🔔 Recordatorios</button>
+    </div>`;
+      }
+
+      /* ── CUENTAS ── */
+      function cuentas() {
+        const real = dineroReal();
+        const cred = state.cuentas.filter((c) => c.tipo === 'credito');
+        return `<div class="card" style="margin-bottom:12px"><div class="lbl" style="color:var(--sub);font-size:13px">Dinero real (efectivo + débito + ahorro)</div>
+    <div class="num" style="font-size:26px;font-weight:700;margin-top:2px">${money(real)}</div>
+    <div class="hint">El crédito disponible NO se suma aquí — es deuda potencial, no tu dinero.</div></div>
+    ${state.cuentas.length ? state.cuentas.map(cuentaRow).join('') : `<div class="empty">Agrega tus cuentas: efectivo, débito, ahorro, y tus tarjetas de crédito.</div>`}
+    <button class="addbtn" data-action="add-cuenta">＋ Agregar cuenta</button>`;
+      }
+      function cuentaRow(c) {
+        const isC = c.tipo === 'credito';
+        return `<div class="card" style="margin-bottom:8px;display:flex;align-items:center;gap:12px">
+    <div class="grow"><b>${esc(c.nombre)}</b> <span class="pill ${isC ? 'p-warn' : 'p-ok'}">${esc(c.tipo)}</span>
+      <div class="num" style="color:var(--faint);font-size:13px;margin-top:3px">${isC ? 'Saldo (deuda): ' : 'Saldo: '}${money(c.saldo)}</div></div>
+    <button class="del" data-action="edit-cuenta" data-id="${c.id}" style="color:var(--copper2)">editar</button>
+    <button class="del" data-action="del" data-type="cuentas" data-id="${c.id}">✕</button>
+  </div>`;
+      }
+
+      /* ── HISTORIAL ── */
+      function historial() {
+        const q = (state._q || '').toLowerCase();
+        let list = state.movimientos;
+        if (state._filter === 'gasto')
+          list = list.filter((m) => m.tipo === 'gasto');
+        if (state._filter === 'ingreso')
+          list = list.filter((m) => m.tipo === 'ingreso');
+        if (state._filter === 'pend') list = list.filter((m) => m.pendiente);
+        if (q)
+          list = list.filter((m) =>
+            (m.categoria || '').toLowerCase().includes(q),
+          );
+        return `<div class="seg">
+    ${['todo', 'gasto', 'ingreso', 'pend'].map((f) => `<button data-action="filter" data-f="${f}" class="${(state._filter || 'todo') === f ? 'on' : ''}">${{ todo: 'Todo', gasto: 'Gastos', ingreso: 'Ingresos', pend: 'Sin clasificar' }[f]}</button>`).join('')}
+  </div>
+  <input class="qin" id="searchbox" data-action="search" placeholder="Buscar concepto…" value="${esc(state._q || '')}" style="margin-bottom:12px;width:100%">
+  ${list.length ? `<div class="card pad0">${list.map(movRow).join('')}</div>` : `<div class="empty">Sin resultados.</div>`}`;
+      }
+
+      /* ══════════════ MODALES ══════════════ */
+      function openModal(title, sub, fields, onOk, okLabel = 'Guardar') {
+        const root = document.getElementById('modalRoot');
+        root.innerHTML = `<div class="scrim" data-close="1"><div class="modal">
+    <h3>${esc(title)}</h3>${sub ? `<div class="msub">${esc(sub)}</div>` : ''}
+    ${fields
+      .map((f) => {
+        if (f.type === 'select')
+          return `<div class="field"><label>${esc(f.label)}</label><select id="f_${f.k}">${f.opts.map((o) => `<option value="${esc(o[0])}" ${f.val === o[0] ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></div>`;
+        return `<div class="field"><label>${esc(f.label)}</label><input id="f_${f.k}" type="${f.type || 'text'}" value="${f.val != null ? esc(f.val) : ''}" placeholder="${esc(f.ph || '')}" ${f.type === 'number' ? 'inputmode="decimal"' : ''}></div>`;
+      })
+      .join('')}
+    <div class="mactions"><button class="mcancel" data-close="1">Cancelar</button><button class="mok" id="modalOk">${esc(okLabel)}</button></div>
+  </div></div>`;
+        document.getElementById('modalOk').onclick = () => {
+          const v = {};
+          fields.forEach((f) => {
+            const el = document.getElementById('f_' + f.k);
+            v[f.k] = f.type === 'number' ? parseFloat(el.value) || 0 : el.value;
+          });
+          closeModal();
+          onOk(v);
+        };
+        root.querySelectorAll('[data-close]').forEach(
+          (x) =>
+            (x.onclick = (e) => {
+              if (e.target === x) closeModal();
+            }),
+        );
+      }
+      function closeModal() {
+        document.getElementById('modalRoot').innerHTML = '';
+      }
+
+      const cuentaOpts = () => [
+        ['', ' — cuenta (opcional) — '],
+        ...state.cuentas.map((c) => [c.id, c.nombre]),
+      ];
+
+      /* modal helpers para cada tipo */
+      function mAddDeuda(d) {
+        openModal(
+          d ? 'Editar deuda' : 'Nueva deuda',
+          'Si no sabes el monto, déjalo en 0 y quedará “por verificar”.',
+          [
+            {
+              k: 'nombre',
+              label: 'Nombre',
+              val: d?.nombre,
+              ph: 'Nu, C&A, Préstamo BBVA',
+            },
+            {
+              k: 'saldo',
+              label: 'Saldo pendiente',
+              type: 'number',
+              val: d?.saldo,
+            },
+            {
+              k: 'pagoMinimo',
+              label: 'Pago mínimo',
+              type: 'number',
+              val: d?.pagoMinimo,
+            },
+            {
+              k: 'fechaLimite',
+              label: 'Fecha límite',
+              type: 'date',
+              val: d?.fechaLimite,
+            },
+            {
+              k: 'cuentaId',
+              label: 'Cuenta con la que se paga',
+              type: 'select',
+              val: d?.cuentaId || '',
+              opts: cuentaOpts(),
+            },
+          ],
+          (v) => {
+            if (!v.nombre) return;
+            if (d) {
+              Object.assign(d, v, { verificado: v.saldo > 0 });
+            } else
+              state.deudas.push({
+                id: uid(),
+                apartado: 0,
+                estado: 'activa',
+                verificado: v.saldo > 0,
+                ...v,
+              });
+            commit();
+          },
+          d ? 'Actualizar' : 'Crear',
+        );
+      }
+      function mAddPago() {
+        openModal(
+          'Nuevo pago o suscripción',
+          '',
+          [
+            {
+              k: 'nombre',
+              label: 'Nombre',
+              ph: 'Spotify, Internet, Colegiatura',
+            },
+            { k: 'cantidad', label: 'Cantidad', type: 'number' },
+            { k: 'fecha', label: 'Fecha / próximo cobro', type: 'date' },
+            {
+              k: 'recurrente',
+              label: '¿Recurrente?',
+              type: 'select',
+              opts: [
+                ['', 'No, único'],
+                ['1', 'Sí, suscripción'],
+              ],
+            },
+            {
+              k: 'frecuencia',
+              label: 'Frecuencia',
+              type: 'select',
+              opts: [
+                ['mensual', 'Mensual'],
+                ['anual', 'Anual'],
+                ['semanal', 'Semanal'],
+              ],
+            },
+          ],
+          (v) => {
+            if (!v.nombre) return;
+            state.pagos.push({
+              id: uid(),
+              apartado: 0,
+              estado: 'pendiente',
+              recurrente: !!v.recurrente,
+              ...v,
+            });
+            commit();
+          },
+        );
+      }
+      function mAddApartado() {
+        openModal(
+          'Nueva meta o apartado',
+          '',
+          [
+            {
+              k: 'nombre',
+              label: 'Nombre',
+              ph: 'Lentes, Fondo de emergencia, RAM',
+            },
+            {
+              k: 'objetivo',
+              label: 'Costo objetivo (0 = ahorro libre)',
+              type: 'number',
+            },
+            { k: 'ahorrado', label: 'Ya ahorrado', type: 'number' },
+            {
+              k: 'prioridad',
+              label: 'Tipo',
+              type: 'select',
+              opts: [
+                ['meta', 'Meta'],
+                ['necesidad', 'Necesidad'],
+                ['urgente', 'Necesidad urgente'],
+                ['ahorro', 'Ahorro libre'],
+              ],
+            },
+            { k: 'motivo', label: 'Motivo (opcional)', ph: 'Por qué importa' },
+          ],
+          (v) => {
+            if (!v.nombre) return;
+            state.apartados.push({ id: uid(), ...v });
+            commit();
+          },
+        );
+      }
+      function mAddCuenta(c) {
+        openModal(
+          c ? 'Editar cuenta' : 'Nueva cuenta',
+          '',
+          [
+            {
+              k: 'nombre',
+              label: 'Nombre',
+              val: c?.nombre,
+              ph: 'Efectivo, Débito BBVA, Nu crédito',
+            },
+            {
+              k: 'tipo',
+              label: 'Tipo',
+              type: 'select',
+              val: c?.tipo,
+              opts: [
+                ['efectivo', 'Efectivo'],
+                ['debito', 'Débito'],
+                ['ahorro', 'Ahorro'],
+                ['credito', 'Crédito (no cuenta como dinero real)'],
+              ],
+            },
+            {
+              k: 'saldo',
+              label: 'Saldo actual',
+              type: 'number',
+              val: c?.saldo,
+            },
+          ],
+          (v) => {
+            if (!v.nombre) return;
+            if (c) {
+              Object.assign(c, v);
+            } else state.cuentas.push({ id: uid(), tipo: 'efectivo', ...v });
+            commit();
+          },
+        );
+      }
+      function mAddCobrar(existing) {
+        const c = existing;
+        openModal(
+          c ? 'Editar proyecto' : 'Nuevo proyecto',
+          c
+            ? ''
+            : 'Registra tu proyecto con todo: fuente, tipo, deadline, pagos.',
+          [
+            {
+              k: 'cliente',
+              label: 'Cliente',
+              val: c?.cliente,
+              ph: 'Nombre del cliente',
+            },
+            {
+              k: 'proyecto',
+              label: 'Nombre del proyecto',
+              val: c?.proyecto,
+              ph: 'Video corporativo, Motion, etc.',
+            },
+            {
+              k: 'fuente',
+              label: 'Fuente',
+              type: 'select',
+              val: c?.fuente || 'agencia',
+              opts: [
+                ['agencia', 'Agencia'],
+                ['directo', 'Directo / por fuera'],
+              ],
+            },
+            {
+              k: 'tipoTrabajo',
+              label: 'Tipo de trabajo',
+              val: c?.tipoTrabajo,
+              ph: 'Video, Motion graphics, 3D, Edición…',
+            },
+            {
+              k: 'moneda',
+              label: 'Moneda',
+              type: 'select',
+              val: c?.moneda || 'MXN',
+              opts: [
+                ['MXN', 'Pesos (MXN)'],
+                ['USD', 'Dólares (USD)'],
+              ],
+            },
+            {
+              k: 'total',
+              label: 'Precio total',
+              type: 'number',
+              val: c ? totalProy(c) : undefined,
+            },
+            {
+              k: 'montosParc',
+              label: 'Montos de cada pago (separados por coma)',
+              val: c
+                ? parcs(c)
+                    .map((p) => p.monto)
+                    .join(', ')
+                : '',
+              ph: 'Ej: 100, 200, 150 (vacío = automático)',
+            },
+            {
+              k: 'comision',
+              label: 'Comisión de plataforma (%)',
+              type: 'number',
+              val: c?.comision,
+            },
+            {
+              k: 'herramientas',
+              label: 'Costos / herramientas',
+              type: 'number',
+              val: c?.herramientas,
+            },
+            {
+              k: 'fechaEntrega',
+              label: 'Deadline (fecha de entrega)',
+              type: 'date',
+              val: c?.fechaEntrega,
+            },
+            {
+              k: 'fechaEntregaReal',
+              label: 'Fecha en que entregaste (si ya)',
+              type: 'date',
+              val: c?.fechaEntregaReal,
+            },
+            {
+              k: 'fechaConfirmado',
+              label: 'Fecha confirmado / aprobado',
+              type: 'date',
+              val: c?.fechaConfirmado,
+            },
+            {
+              k: 'fechaPedidoPago',
+              label: 'Fecha en que pediste el pago',
+              type: 'date',
+              val: c?.fechaPedidoPago,
+            },
+            {
+              k: 'fechaEsperadaPago',
+              label: 'Fecha esperada del pago',
+              type: 'date',
+              val: c?.fechaEsperadaPago,
+            },
+            {
+              k: 'pagos',
+              label: '¿En cuántos pagos?',
+              type: 'select',
+              val: c ? String(parcs(c).length) : '2',
+              opts: [
+                ['1', '1 pago'],
+                ['2', '2 pagos (usual)'],
+                ['3', '3 pagos'],
+                ['4', '4 pagos'],
+                ['5', '5 pagos'],
+                ['6', '6 pagos'],
+              ],
+            },
+            {
+              k: 'estado',
+              label: 'Estado',
+              type: 'select',
+              val: c?.estado || 'progreso',
+              opts: PROY_ESTADOS.map((e) => [e.id, e.l]),
+            },
+          ],
+          (v) => {
+            if (!v.cliente) return;
+            const n = Math.max(1, parseInt(v.pagos) || 1),
+              total = +v.total || 0;
+            let parcialidades;
+            const customMontos = (v.montosParc || '')
+              .split(',')
+              .map((x) => parseFloat(x.trim()))
+              .filter((x) => !isNaN(x) && x > 0);
+
+            if (
+              c &&
+              c.parcialidades &&
+              c.parcialidades.length === n &&
+              customMontos.length === 0
+            ) {
+              parcialidades = c.parcialidades; // keep existing if no new custom montos
+            } else {
+              parcialidades = [];
+              if (customMontos.length === n) {
+                for (let i = 0; i < n; i++)
+                  parcialidades.push({
+                    id: uid(),
+                    monto: customMontos[i],
+                    estado: 'pendiente',
+                    cobrado: false,
+                  });
+              } else {
+                const base = Math.round((total / n) * 100) / 100,
+                  last = Math.round((total - base * (n - 1)) * 100) / 100;
+                for (let i = 0; i < n; i++)
+                  parcialidades.push({
+                    id: uid(),
+                    monto: i === n - 1 ? last : base,
+                    estado: 'pendiente',
+                    cobrado: false,
+                  });
+              }
+            }
+            const obj = {
+              cliente: v.cliente,
+              proyecto: v.proyecto,
+              fuente: v.fuente,
+              tipoTrabajo: v.tipoTrabajo,
+              moneda: v.moneda || 'MXN',
+              comision: +v.comision || 0,
+              herramientas: +v.herramientas || 0,
+              fechaEntrega: v.fechaEntrega,
+              fechaEntregaReal: v.fechaEntregaReal,
+              fechaConfirmado: v.fechaConfirmado,
+              fechaPedidoPago: v.fechaPedidoPago,
+              fechaEsperadaPago: v.fechaEsperadaPago,
+              parcialidades,
+              estado: v.estado || 'progreso',
+            };
+            if (c) {
+              Object.assign(c, obj);
+            } else state.cobrar.push({ id: uid(), ...obj });
+            commit();
+          },
+          c ? 'Guardar' : 'Crear proyecto',
+        );
+      }
+      function mEditParc(c, i) {
+        const p = parcs(c)[i];
+        openModal(
+          'Editar pago ' + (i + 1),
+          'Ajusta monto o fecha de esta parcialidad.',
+          [
+            {
+              k: 'monto',
+              label: 'Monto (' + (c.moneda || 'MXN') + ')',
+              type: 'number',
+              val: p.monto,
+            },
+            { k: 'fecha', label: 'Fecha esperada', type: 'date', val: p.fecha },
+          ],
+          (v) => {
+            if (!c.parcialidades)
+              c.parcialidades = parcs(c).map((x) => ({ ...x }));
+            c.parcialidades[i].monto = +v.monto || 0;
+            c.parcialidades[i].fecha = v.fecha;
+            commit();
+          },
+        );
+      }
+      function mAddParcProy(c) {
+        openModal(
+          'Agregar pago al proyecto',
+          'Para ' + c.cliente,
+          [
+            {
+              k: 'monto',
+              label: 'Monto (' + (c.moneda || 'MXN') + ')',
+              type: 'number',
+            },
+            { k: 'fecha', label: 'Fecha esperada', type: 'date' },
+          ],
+          (v) => {
+            if (!c.parcialidades) c.parcialidades = [];
+            c.parcialidades.push({
+              id: uid(),
+              monto: +v.monto || 0,
+              fecha: v.fecha,
+              cobrado: false,
+              estado: 'pendiente',
+            });
+            commit();
+          },
+          'Agregar pago',
+        );
+      }
+      function mCobrarParc(c, i) {
+        const p = parcs(c)[i];
+        const usd = c.moneda === 'USD';
+        openModal(
+          'Registrar cobro · Pago ' + (i + 1),
+          usd
+            ? 'Escribe la cantidad exacta en pesos que recibiste (ya convertida por tu banco/plataforma).'
+            : 'Confirma que recibiste el pago.',
+          [
+            {
+              k: 'mxn',
+              label: usd ? '¿Cuánto recibiste en MXN?' : 'Monto en MXN',
+              type: 'number',
+              val: usd ? '' : p.monto,
+            },
+            {
+              k: 'fechaCobro',
+              label: 'Fecha en que lo recibiste',
+              type: 'date',
+              val: todayISO(),
+            },
+            {
+              k: 'cuentaId',
+              label: '¿A qué cuenta llegó?',
+              type: 'select',
+              val: '',
+              opts: cuentaOpts(),
+            },
+          ],
+          (v) => {
+            if (!c.parcialidades)
+              c.parcialidades = parcs(c).map((x) => ({ ...x }));
+            const parc = c.parcialidades[i];
+            parc.cobrado = true;
+            parc.estado = 'pagado';
+            parc.mxn = +v.mxn || aMXN(p.monto, c.moneda);
+            parc.fechaCobro = v.fechaCobro || todayISO();
+            // registrar como ingreso en MXN
+            addMov({
+              tipo: 'ingreso',
+              cantidad: parc.mxn,
+              categoria:
+                'Cobro · ' + c.cliente + (c.proyecto ? ' · ' + c.proyecto : ''),
+              cuentaId: v.cuentaId || null,
+            });
+            // si todos cobrados → marcar proyecto como pagado
+            if (
+              c.parcialidades.every((x) => x.estado === 'pagado' || x.cobrado)
+            )
+              c.estado = 'pagado';
+            commit();
+            toast(
+              'Cobrado ' +
+                fmtM(p.monto, c.moneda) +
+                (usd ? ' → ' + money(parc.mxn) + ' recibidos' : ''),
+            );
+          },
+          'Confirmar cobro',
+        );
+      }
+      function mCambiarEstado(c) {
+        openModal(
+          'Estado del proyecto',
+          'Para: ' + c.cliente + ' · ' + (c.proyecto || ''),
+          [
+            {
+              k: 'estado',
+              label: 'Estado',
+              type: 'select',
+              val: c.estado,
+              opts: PROY_ESTADOS.map((e) => [e.id, e.l]),
+            },
+          ],
+          (v) => {
+            c.estado = v.estado;
+            commit();
+          },
+        );
+      }
+      function mConverter() {
+        openModal(
+          'Conversor USD ⇄ MXN',
+          'Tipo de cambio actual: $1 USD = ' +
+            money(usdRate()) +
+            '. Puedes actualizarlo abajo.',
+          [
+            { k: 'monto', label: 'Monto', type: 'number' },
+            {
+              k: 'dir',
+              label: 'Convertir',
+              type: 'select',
+              opts: [
+                ['u2m', 'USD → MXN'],
+                ['m2u', 'MXN → USD'],
+              ],
+            },
+            {
+              k: 'rate',
+              label: 'Tipo de cambio (MXN por USD)',
+              type: 'number',
+              val: state.settings.usdRate,
+            },
+          ],
+          (v) => {
+            if (v.rate > 0) state.settings.usdRate = v.rate;
+            const r = usdRate(),
+              monto = +v.monto || 0;
+            const res = v.dir === 'm2u' ? monto / r : monto * r;
+            const txt =
+              v.dir === 'm2u'
+                ? money(monto) + ' = US$' + res.toFixed(2)
+                : 'US$' + monto + ' = ' + money(res);
+            commit();
+            toast(txt);
+          },
+          'Convertir',
+        );
+      }
+      function mClassify(m) {
+        openModal(
+          'Clasificar movimiento',
+          '¿Qué fue este gasto de ' + money(m.cantidad) + '?',
+          [
+            {
+              k: 'categoria',
+              label: 'Categoría',
+              val: m.categoria === 'Pendiente' ? '' : m.categoria,
+              ph: 'Comida, Salida, Transporte…',
+            },
+            {
+              k: 'cuentaId',
+              label: 'Cuenta',
+              type: 'select',
+              val: m.cuentaId || '',
+              opts: cuentaOpts(),
+            },
+          ],
+          (v) => {
+            if (!v.categoria) return;
+            m.categoria = v.categoria;
+            m.pendiente = false;
+            if (v.cuentaId) m.cuentaId = v.cuentaId;
+            commit();
+          },
+        );
+      }
+      function mConfig() {
+        openModal(
+          'Configuración',
+          '',
+          [
+            {
+              k: 'proximoIngreso',
+              label: 'Próximo ingreso (para “gastar hoy”)',
+              type: 'date',
+              val: state.settings.proximoIngreso,
+            },
+            {
+              k: 'presupuestoSalidas',
+              label: 'Presupuesto de salidas',
+              type: 'number',
+              val: state.settings.presupuestoSalidas,
+            },
+            {
+              k: 'periodoSalidas',
+              label: 'Periodo de salidas',
+              type: 'select',
+              val: state.settings.periodoSalidas,
+              opts: [
+                ['semanal', 'Semanal'],
+                ['quincenal', 'Quincenal'],
+                ['mensual', 'Mensual'],
+              ],
+            },
+            {
+              k: 'colchon',
+              label: 'Colchón de seguridad (se resta del disponible)',
+              type: 'number',
+              val: state.settings.colchon,
+            },
+            {
+              k: 'usdRate',
+              label: 'Tipo de cambio USD→MXN',
+              type: 'number',
+              val: state.settings.usdRate,
+            },
+            {
+              k: 'syncUrl',
+              label:
+                'URL de sincronización de Telegram (la que te da el bot con /start)',
+              val: state.settings.syncUrl,
+              ph: 'https://script.google.com/…/exec?chat=123',
+            },
+            {
+              k: 'syncCuenta',
+              label: 'Cuenta para gastos de Telegram',
+              type: 'select',
+              val: state.settings.syncCuenta || '',
+              opts: cuentaOpts(),
+            },
+            {
+              k: 'perfil',
+              label: 'Perfil activo (cambiar o crear nuevo nombre)',
+              val: meta.active,
+              ph: 'Yo',
+            },
+          ],
+          async (v) => {
+            Object.assign(state.settings, {
+              proximoIngreso: v.proximoIngreso,
+              presupuestoSalidas: v.presupuestoSalidas,
+              periodoSalidas: v.periodoSalidas,
+              colchon: v.colchon,
+              usdRate: +v.usdRate || 17,
+              syncUrl: (v.syncUrl || '').trim(),
+              syncCuenta: v.syncCuenta,
+            });
+            const np = (v.perfil || '').trim();
+            if (np && np !== meta.active) {
+              await persist();
+              if (!meta.profiles.includes(np)) meta.profiles.push(np);
+              meta.active = np;
+              await Store.setMeta(meta);
+              state = (await Store.get(np)) || BLANK();
+              ensure();
+            }
+            await commit();
+          },
+        );
+      }
+      function mAmount(title, sub, cb, okLabel = 'Confirmar') {
+        openModal(
+          title,
+          sub,
+          [{ k: 'm', label: 'Monto', type: 'number' }],
+          (v) => {
+            if (v.m > 0) cb(v.m);
+          },
+          okLabel,
+        );
+      }
+
+      /* Simulador ¿me alcanza? */
+      function mSimulador() {
+        openModal(
+          '¿Me alcanza?',
+          'La app no prohíbe — te muestra la consecuencia.',
+          [
+            { k: 'precio', label: 'Precio', type: 'number' },
+            {
+              k: 'forma',
+              label: 'Forma de pago',
+              type: 'select',
+              opts: [
+                ['debito', 'Dinero disponible / débito'],
+                ['credito', 'Tarjeta de crédito'],
+              ],
+            },
+            { k: 'concepto', label: '¿Qué es?', ph: 'Audífonos, salida…' },
+          ],
+          (v) => {
+            const precio = +v.precio || 0;
+            const disp = disponibleReal();
+            let lines = [];
+            let verdict;
+            let vcls;
+            if (v.forma === 'credito') {
+              verdict = 'Puedes pagarlo con crédito — pero es deuda nueva';
+              vcls = 'warn';
+              lines.push(['Tu deuda aumentaría en', money(precio)]);
+              lines.push([
+                'Dinero disponible real',
+                money(disp) + ' (sin cambio)',
+              ]);
+            } else {
+              const nuevo = disp - precio;
+              if (nuevo >= 0) {
+                verdict = 'Sí te alcanza';
+                vcls = 'ok';
+              } else {
+                verdict = 'No con dinero disponible';
+                vcls = 'bad';
+              }
+              lines.push(['Disponible ahora', money(disp)]);
+              lines.push(['Después de la compra', money(nuevo)]);
+              lines.push([
+                'Nuevo “gastar hoy”',
+                money(
+                  Math.max(
+                    0,
+                    Math.floor(
+                      Math.max(0, nuevo - pagosNoCubiertosAntesIngreso()) /
+                        diasAIngreso(),
+                    ),
+                  ),
+                ),
+              ]);
+              if (nuevo < 0) {
+                const meta = state.apartados.find((a) => a.ahorrado > 0);
+                if (meta)
+                  lines.push(['Riesgo', `Usarías dinero de: ${meta.nombre}`]);
+              }
+            }
+            const root = document.getElementById('modalRoot');
+            root.innerHTML = `<div class="scrim" data-close="1"><div class="modal">
+      <h3>${esc(v.concepto || 'Compra')} · ${money(precio)}</h3>
+      <div class="msub" style="color:var(--${vcls});font-weight:600">${verdict}</div>
+      ${lines.map((l) => `<div class="simline"><span style="color:var(--sub)">${esc(l[0])}</span><b class="num">${esc(l[1])}</b></div>`).join('')}
+      <div class="mactions"><button class="mok" data-close="1">Entendido</button></div>
+    </div></div>`;
+            root.querySelectorAll('[data-close]').forEach(
+              (x) =>
+                (x.onclick = (e) => {
+                  if (e.target === x) closeModal();
+                }),
+            );
+          },
+          'Ver resultado',
+        );
+      }
+
+      /* ── Universidad ── */
+      function mAddUniv() {
+        openModal(
+          'Concepto de universidad',
+          '',
+          [
+            {
+              k: 'concepto',
+              label: 'Concepto',
+              ph: 'Inscripción, Colegiatura, Examen…',
+            },
+            { k: 'costo', label: 'Costo', type: 'number' },
+            { k: 'fechaLimite', label: 'Fecha límite', type: 'date' },
+            {
+              k: 'consecuencia',
+              label: 'Consecuencia de no pagar',
+              ph: 'Recargo, baja, no presentar examen…',
+            },
+          ],
+          (v) => {
+            if (!v.concepto) return;
+            state.universidad.push({
+              id: uid(),
+              pagado: false,
+              apartado: 0,
+              ...v,
+            });
+            commit();
+          },
+        );
+      }
+      /* ── Presupuesto por categoría ── */
+      function mAddPres() {
+        openModal(
+          'Nuevo presupuesto',
+          'La categoría se compara con el texto de tus gastos (ej. "comida", "salida").',
+          [
+            {
+              k: 'categoria',
+              label: 'Categoría',
+              ph: 'Comida, Transporte, Ocio',
+            },
+            { k: 'limite', label: 'Límite', type: 'number' },
+            {
+              k: 'periodo',
+              label: 'Periodo',
+              type: 'select',
+              opts: [
+                ['semanal', 'Semanal'],
+                ['quincenal', 'Quincenal'],
+                ['mensual', 'Mensual'],
+              ],
+            },
+          ],
+          (v) => {
+            if (!v.categoria) return;
+            state.presupuestos.push({ id: uid(), ...v });
+            commit();
+          },
+        );
+      }
+      /* ── Cierre diario ── */
+      function mCierre() {
+        const hoy = todayISO();
+        const gastoHoy = state.movimientos
+          .filter((m) => m.tipo === 'gasto' && m.fecha === hoy)
+          .reduce((a, m) => a + (+m.cantidad || 0), 0);
+        const ingHoy = state.movimientos
+          .filter((m) => m.tipo === 'ingreso' && m.fecha === hoy)
+          .reduce((a, m) => a + (+m.cantidad || 0), 0);
+        const pres = gastarHoy();
+        const mayor = state.movimientos
+          .filter((m) => m.tipo === 'gasto' && m.fecha === hoy)
+          .sort((a, b) => b.cantidad - a.cantidad)[0];
+        const diff = pres - gastoHoy;
+        const lines = [
+          ['Gastaste hoy', money(gastoHoy)],
+          ['Presupuesto del día', money(pres)],
+          [diff >= 0 ? 'Te queda' : 'Te pasaste', money(Math.abs(diff))],
+        ];
+        if (ingHoy) lines.unshift(['Ingresos hoy', '+' + money(ingHoy)]);
+        if (mayor)
+          lines.push([
+            'Mayor gasto',
+            esc(mayor.categoria) + ' · ' + money(mayor.cantidad),
+          ]);
+        const root = document.getElementById('modalRoot');
+        root.innerHTML = `<div class="scrim" data-close="1"><div class="modal">
+    <h3>Cierre diario 🌙</h3>
+    <div class="msub" style="color:var(--${diff >= 0 ? 'ok' : 'bad'});font-weight:600">${diff >= 0 ? 'Vas bien hoy.' : 'Hoy gastaste de más — sin drama, mañana se ajusta.'}</div>
+    ${lines.map((l) => `<div class="simline"><span style="color:var(--sub)">${l[0]}</span><b class="num">${l[1]}</b></div>`).join('')}
+    <div class="mactions"><button class="mok" data-close="1">Listo</button></div>
+  </div></div>`;
+        root.querySelectorAll('[data-close]').forEach(
+          (x) =>
+            (x.onclick = (e) => {
+              if (e.target === x) closeModal();
+            }),
+        );
+      }
+      /* ── ¿planeado? / impulso ── */
+      function mImpulso(m) {
+        if (!m) return;
+        openModal(
+          '¿Esta compra estaba planeada?',
+          'Opcional — ayuda a ver tus compras impulsivas.',
+          [
+            {
+              k: 'plan',
+              label: '¿Planeada?',
+              type: 'select',
+              val:
+                m.planeado === false ? 'no' : m.planeado === true ? 'si' : '',
+              opts: [
+                ['si', 'Sí, planeada'],
+                ['no', 'No, impulsiva'],
+              ],
+            },
+            {
+              k: 'motivo',
+              label: 'Si no, ¿por qué? (opcional)',
+              val: m.motivo,
+              ph: 'Hambre, antojo, aburrimiento, salida…',
+            },
+          ],
+          (v) => {
+            m.planeado =
+              v.plan === 'si' ? true : v.plan === 'no' ? false : null;
+            m.motivo = v.motivo || '';
+            commit();
+          },
+        );
+      }
+      /* ── Importar CSV ── */
+      function mImportCSV() {
+        const root = document.getElementById('modalRoot');
+        root.innerHTML = `<div class="scrim" data-close="1"><div class="modal">
+    <h3>Importar CSV</h3>
+    <div class="msub">Columnas: <b>fecha, tipo, monto, categoria</b> (tipo = gasto/ingreso). Con encabezado o sin él.</div>
+    <div class="field"><input type="file" id="csvfile" accept=".csv,text/csv"></div>
+    <div class="mactions"><button class="mcancel" data-close="1">Cancelar</button><button class="mok" id="csvok">Importar</button></div>
+  </div></div>`;
+        root.querySelectorAll('[data-close]').forEach(
+          (x) =>
+            (x.onclick = (e) => {
+              if (e.target === x) closeModal();
+            }),
+        );
+        document.getElementById('csvok').onclick = () => {
+          const f = document.getElementById('csvfile').files[0];
+          if (!f) {
+            toast('Elige un archivo');
+            return;
+          }
+          const rd = new FileReader();
+          rd.onload = () => {
+            const lines = String(rd.result)
+              .split(/\r?\n/)
+              .filter((x) => x.trim());
+            let n = 0;
+            lines.forEach((ln, idx) => {
+              const c = ln.split(/[,;]/).map((x) => x.trim());
+              if (idx === 0 && /fecha|tipo|monto|categor/i.test(ln)) return; // encabezado
+              // detecta monto y tipo de forma flexible
+              let fecha = todayISO(),
+                tipo = 'gasto',
+                monto = 0,
+                cat = 'Importado';
+              const nums = c
+                .map((x) => parseFloat(x.replace(/[^\d.\-]/g, '')))
+                .filter((x) => !isNaN(x));
+              if (!nums.length) return;
+              monto = Math.abs(nums[nums.length - 1]);
+              c.forEach((x) => {
+                if (/^\d{4}-\d{2}-\d{2}/.test(x)) fecha = x.slice(0, 10);
+                if (/ingreso|income|abono/i.test(x)) tipo = 'ingreso';
+              });
+              const txt = c
+                .filter(
+                  (x) =>
+                    !/^\d/.test(x) &&
+                    !/ingreso|income|gasto|expense|abono/i.test(x),
+                )
+                .join(' ')
+                .trim();
+              if (txt) cat = txt;
+              state.movimientos.unshift({
+                id: uid(),
+                fecha,
+                tipo,
+                cantidad: monto,
+                categoria: cat,
+                pendiente: false,
+              });
+              n++;
+            });
+            closeModal();
+            commit();
+            toast(n + ' movimiento(s) importados');
+          };
+          rd.readAsText(f);
+        };
+      }
+      /* ── Recordatorios (navegador) ── */
+      function pedirNotif() {
+        if (!('Notification' in window)) {
+          toast('Tu navegador no soporta notificaciones');
+          return;
+        }
+        Notification.requestPermission().then((p) => {
+          if (p === 'granted') {
+            toast('Recordatorios activados');
+            lanzarRecordatorios();
+          } else toast('Permiso denegado');
+        });
+      }
+      function lanzarRecordatorios() {
+        if (
+          !('Notification' in window) ||
+          Notification.permission !== 'granted'
+        )
+          return;
+        atenciones()
+          .filter((x) => x.cls === 'bad')
+          .slice(0, 3)
+          .forEach((x) => {
+            try {
+              new Notification('Finzen · ' + x.b, { body: x.s });
+            } catch (e) {}
+          });
+      }
+
+      /* ══════════════ EVENTOS ══════════════ */
+      document.body.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-action]');
+        if (!t) return;
+        const a = t.dataset.action,
+          id = t.dataset.id,
+          type = t.dataset.type;
+        const find = (arr) => state[arr].find((x) => x.id === id);
+        switch (a) {
+          case 'tab':
+            tab = t.dataset.tab;
+            state._q = '';
+            render();
+            window.scrollTo(0, 0);
+            break;
+          case 'config':
+            mConfig();
+            break;
+          case 'toggle-min':
+            state.settings.modoMinimo = !state.settings.modoMinimo;
+            commit();
+            break;
+          case 'quick':
+            doQuick();
+            break;
+          case 'chip': {
+            const i = document.getElementById('qin');
+            i.value = (
+              t.dataset.val + i.value.replace(/^[+\-\s]+/, '')
+            ).trimEnd();
+            i.focus();
+            break;
+          }
+          case 'chip-set': {
+            const i = document.getElementById('qin');
+            i.value = t.dataset.val;
+            i.focus();
+            break;
+          }
+          case 'chip-acc':
+            state._quickAcc = t.dataset.val || null;
+            render();
+            break;
+          case 'chip-acc':
+            state._quickAcc = t.dataset.val || null;
+            render();
+            break;
+          case 'chip-type':
+            state._quickType = t.dataset.val;
+            render();
+            break;
+          case 'chip-cur':
+            state._quickCur = t.dataset.val;
+            render();
+            break;
+          case 'del':
+            if (confirm('¿Eliminar?')) delItem(type, id);
+            break;
+          case 'classify':
+            mClassify(find('movimientos'));
+            break;
+          case 'add-deuda':
+            mAddDeuda();
+            break;
+          case 'edit-deuda':
+            mAddDeuda(find('deudas'));
+            break;
+          case 'apartar': {
+            const it = find(type);
+            mAmount(
+              'Apartar dinero',
+              'Para: ' + it.nombre,
+              (m) => {
+                it.apartado = (+it.apartado || 0) + m;
+                commit();
+              },
+              'Apartar',
+            );
+            break;
+          }
+          case 'pagar-deuda': {
+            const d = find('deudas');
+            mAmount(
+              'Registrar pago',
+              'Deuda: ' + d.nombre,
+              (m) => {
+                d.saldo = Math.max(0, (+d.saldo || 0) - m);
+                d.apartado = Math.max(0, (+d.apartado || 0) - m);
+                if (d.saldo === 0) d.estado = 'liquidada';
+                addMov({
+                  tipo: 'gasto',
+                  cantidad: m,
+                  categoria: 'Pago ' + d.nombre,
+                  cuentaId: d.cuentaId,
+                });
+              },
+              'Pagar',
+            );
+            break;
+          }
+          case 'add-pago':
+            mAddPago();
+            break;
+          case 'pay-pago': {
+            const p = find('pagos');
+            p.estado = 'pagado';
+            addMov({
+              tipo: 'gasto',
+              cantidad: +p.cantidad || 0,
+              categoria: p.nombre,
+            });
+            if (p.recurrente) {
+              /* keep for next cycle */ p.estado = 'pendiente';
+              const d = D(p.fecha) || new Date();
+              d.setMonth(
+                d.getMonth() +
+                  (p.frecuencia === 'anual'
+                    ? 12
+                    : p.frecuencia === 'semanal'
+                      ? 0
+                      : 1),
+              );
+              if (p.frecuencia === 'semanal') d.setDate(d.getDate() + 7);
+              p.fecha = d.toISOString().slice(0, 10);
+              p.apartado = 0;
+            }
+            commit();
+            break;
+          }
+          case 'add-apartado':
+            mAddApartado();
+            break;
+          case 'aportar': {
+            const p = find('apartados');
+            mAmount(
+              'Aportar',
+              'Meta: ' + p.nombre,
+              (m) => {
+                p.ahorrado = (+p.ahorrado || 0) + m;
+                commit();
+              },
+              'Aportar',
+            );
+            break;
+          }
+          case 'retirar': {
+            const p = find('apartados');
+            mAmount(
+              'Retirar',
+              'Meta: ' + p.nombre,
+              (m) => {
+                p.ahorrado = Math.max(0, (+p.ahorrado || 0) - m);
+                commit();
+              },
+              'Retirar',
+            );
+            break;
+          }
+          case 'add-cobrar':
+            mAddCobrar();
+            break;
+          case 'edit-proy': {
+            const c = find('cobrar');
+            mAddCobrar(c);
+            break;
+          }
+          case 'converter':
+            mConverter();
+            break;
+          case 'edit-parc': {
+            const c = find('cobrar');
+            mEditParc(c, +t.dataset.pi);
+            break;
+          }
+          case 'cobrar-parc': {
+            const c = find('cobrar');
+            mCobrarParc(c, +t.dataset.pi);
+            break;
+          }
+          case 'cambiar-parc-estado': {
+            const c = find('cobrar');
+            const idx = +t.dataset.pi;
+            if (!c.parcialidades)
+              c.parcialidades = parcs(c).map((x) => ({ ...x }));
+            c.parcialidades[idx].estado = t.dataset.est;
+            if (t.dataset.est === 'pagado') c.parcialidades[idx].cobrado = true;
+            if (
+              c.parcialidades.every((x) => x.estado === 'pagado' || x.cobrado)
+            )
+              c.estado = 'pagado';
+            commit();
+            break;
+          }
+          case 'add-parc-proy': {
+            const c = find('cobrar');
+            mAddParcProy(c);
+            break;
+          }
+          case 'cambiar-estado': {
+            const c = find('cobrar');
+            mCambiarEstado(c);
+            break;
+          }
+          case 'filtro-proy':
+            filtroProyecto = t.dataset.f;
+            render();
+            break;
+          case 'add-cuenta':
+            mAddCuenta();
+            break;
+          case 'edit-cuenta':
+            mAddCuenta(find('cuentas'));
+            break;
+          case 'filter':
+            state._filter = t.dataset.f;
+            render();
+            break;
+          case 'seed-deudas':
+            seedDeudas();
+            break;
+          case 'sync':
+            syncTelegram(false);
+            break;
+          case 'modo':
+            state.settings.modoPresupuesto = t.dataset.m;
+            commit();
+            break;
+          case 'resv':
+            resumenView = t.dataset.v;
+            render();
+            break;
+          case 'cierre':
+            mCierre();
+            break;
+          case 'add-univ':
+            mAddUniv();
+            break;
+          case 'apartar-univ': {
+            const u = find('universidad');
+            mAmount(
+              'Apartar',
+              'Para: ' + u.concepto,
+              (m) => {
+                u.apartado = (+u.apartado || 0) + m;
+                commit();
+              },
+              'Apartar',
+            );
+            break;
+          }
+          case 'pagar-univ': {
+            const u = find('universidad');
+            u.pagado = true;
+            addMov({
+              tipo: 'gasto',
+              cantidad: +u.costo || 0,
+              categoria: 'Universidad · ' + u.concepto,
+            });
+            commit();
+            break;
+          }
+          case 'add-pres':
+            mAddPres();
+            break;
+          case 'dup': {
+            const m = find('movimientos');
+            if (m)
+              addMov({
+                tipo: m.tipo,
+                cantidad: m.cantidad,
+                categoria: m.categoria,
+                cuentaId: m.cuentaId,
+                planeado: m.planeado,
+              });
+            toast('Repetido: ' + m.categoria);
+            break;
+          }
+          case 'impulso': {
+            const m = find('movimientos');
+            mImpulso(m);
+            break;
+          }
+          case 'import-csv':
+            mImportCSV();
+            break;
+          case 'notif':
+            pedirNotif();
+            break;
+        }
+      });
+      document.body.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.id === 'qin') doQuick();
+      });
+      document.body.addEventListener('input', (e) => {
+        if (e.target.id === 'searchbox') {
+          state._q = e.target.value;
+          /*no full render to keep focus*/ const list = filterList();
+          document
+            .querySelector('#main .card.pad0, #main .empty')
+            ?.replaceWith(
+              mkNode(
+                list.length
+                  ? `<div class="card pad0">${list.map(movRow).join('')}</div>`
+                  : `<div class="empty">Sin resultados.</div>`,
+              ),
+            );
+        }
+      });
+      function filterList() {
+        const q = (state._q || '').toLowerCase();
+        let l = state.movimientos;
+        if (state._filter === 'gasto') l = l.filter((m) => m.tipo === 'gasto');
+        if (state._filter === 'ingreso')
+          l = l.filter((m) => m.tipo === 'ingreso');
+        if (state._filter === 'pend') l = l.filter((m) => m.pendiente);
+        if (q)
+          l = l.filter((m) => (m.categoria || '').toLowerCase().includes(q));
+        return l;
+      }
+      function mkNode(html) {
+        const d = document.createElement('div');
+        d.innerHTML = html;
+        return d.firstElementChild;
+      }
+
+      function doQuick() {
+        const i = document.getElementById('qin');
+        if (!i) return;
+        const p = parseEntry(i.value);
+        if (!p) {
+          i.focus();
+          return;
+        }
+
+        // 1. Si el usuario forzó Gasto o Ingreso con los botones, lo respetamos
+        if (state._quickType) p.tipo = state._quickType;
+
+        // 2. Asignamos la cuenta seleccionada
+        if (!p.cuentaId)
+          p.cuentaId = state._quickAcc || state.settings.syncCuenta || null;
+
+        // 3. Conversión de moneda
+        const cur = state._quickCur || 'MXN';
+        if (cur === 'USD') {
+          const usdAmount = p.cantidad;
+          p.cantidad = Math.round(usdAmount * usdRate()); // Convertimos a MXN
+          // Añadimos una nota en la categoría para que sepas que era en dólares
+          p.categoria = p.categoria + ` (US$${usdAmount})`;
+        }
+
+        addMov(p);
+        i.value = '';
+        const el = document.getElementById('qin');
+        if (el) el.focus();
+      }
+
+      function seedDeudas() {
+        ['Nu', 'C&A', 'Stori', 'Préstamo BBVA'].forEach((n) =>
+          state.deudas.push({
+            id: uid(),
+            nombre: n,
+            saldo: 0,
+            pagoMinimo: 0,
+            fechaLimite: '',
+            apartado: 0,
+            estado: 'activa',
+            verificado: false,
+          }),
+        );
+        commit();
+      }
+
+      boot();
+    </script>
+  </body>
+</html>
